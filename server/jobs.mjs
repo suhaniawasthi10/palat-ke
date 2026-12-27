@@ -1,10 +1,13 @@
 import {randomBytes} from 'node:crypto';
 import {readFileSync} from 'node:fs';
+import {setTimeout as sleep} from 'node:timers/promises';
+import {AudioError} from './audio.mjs';
 
 export const JOB_STATES = Object.freeze(['queued', 'transcribing', 'aligning', 'translating']);
 export const DEFAULT_TTL_MS = 30 * 60 * 1000;
 export const DEFAULT_MAX_JOBS_PER_SESSION = 5;
 export const DEFAULT_MAX_JOBS_GLOBAL = 50;
+export const DEFAULT_MAX_LIVE_JOBS = 10;
 export const DEFAULT_FIXTURE_STEP_MS = 750;
 
 export function loadFixtureResult() {
@@ -16,18 +19,73 @@ export function loadFixtureResult() {
   return parsed.result;
 }
 
+function makeCancelledError() {
+  const err = new Error('Processing was cancelled.');
+  err.code = 'JOB_CANCELLED';
+  return err;
+}
+
+function safePipelineError(stage, err) {
+  if (stage === 'decode') {
+    if (err instanceof AudioError) {
+      return {code: err.code, message: err.message, retryable: false};
+    }
+    return {
+      code: 'AUDIO_DECODE_FAILED',
+      message: 'Audio decode failed. Check the recording format.',
+      retryable: false,
+    };
+  }
+  if (stage === 'transcribe') {
+    if (err?.message === 'Set SARVAM_API_KEY locally.') {
+      return {
+        code: 'SARVAM_NOT_CONFIGURED',
+        message: 'Server is missing Sarvam API configuration.',
+        retryable: false,
+      };
+    }
+    return {
+      code: 'TRANSCRIPTION_FAILED',
+      message: 'Speech transcription failed. No automatic retry was made.',
+      retryable: false,
+    };
+  }
+  if (stage === 'align') {
+    if (err?.message === 'Set SARVAM_API_KEY locally.') {
+      return {
+        code: 'SARVAM_NOT_CONFIGURED',
+        message: 'Server is missing Sarvam API configuration.',
+        retryable: false,
+      };
+    }
+    return {
+      code: 'ALIGNMENT_FAILED',
+      message: 'Moment alignment failed. No automatic retry was made.',
+      retryable: false,
+    };
+  }
+  return {
+    code: 'INTERNAL_ERROR',
+    message: 'Processing failed unexpectedly.',
+    retryable: false,
+  };
+}
+
 export function createJobStore({
   ttlMs = DEFAULT_TTL_MS,
   maxPerSession = DEFAULT_MAX_JOBS_PER_SESSION,
   maxGlobal = DEFAULT_MAX_JOBS_GLOBAL,
+  maxLiveJobs = DEFAULT_MAX_LIVE_JOBS,
   now = () => Date.now(),
   sweepIntervalMs = 60_000,
 } = {}) {
   const jobs = new Map();
+  let liveJobsStarted = 0;
 
   function destroyRecord(id, record) {
     if (!record) return;
     record.deleted = true;
+    record.abortController?.abort();
     for (const timer of record.timers) clearTimeout(timer);
     record.timers.length = 0;
     record.result = null;
@@ -48,8 +106,15 @@ export function createJobStore({
     sweepTimer.unref?.();
   }
 
-  function create({sessionId}) {
+  function create({sessionId, isLive = false}) {
     sweepExpired();
+    if (isLive && liveJobsStarted >= maxLiveJobs) {
+      const err = new Error('Live processing limit reached for this server run.');
+      err.statusCode = 429;
+      err.code = 'LIVE_JOB_LIMIT';
+      err.retryable = false;
+      throw err;
+    }
     if (jobs.size >= maxGlobal) {
       const err = new Error('Too many active jobs. Try again shortly.');
       err.statusCode = 429;
@@ -80,7 +145,9 @@ export function createJobStore({
       error: null,
       deleted: false,
       timers: [],
+      abortController: new AbortController(),
     };
+    if (isLive) liveJobsStarted++;
     jobs.set(id, record);
     return record;
   }
@@ -134,6 +201,111 @@ export function createJobStore({
     });
   }
 
+  function startLiveJob(record, {meBuffer, parentBuffer, pipeline}) {
+    const signal = record.abortController.signal;
+    const isCancelled = () =>
+      record.deleted || signal.aborted || jobs.get(record.id) !== record || record.expiresAt <= now();
+
+    const fail = (stage, err) => {
+      if (isCancelled() || err?.code === 'JOB_CANCELLED' || err?.name === 'AbortError') {
+        if (record.expiresAt <= now()) destroyRecord(record.id, record);
+        return;
+      }
+      record.error = safePipelineError(stage, err);
+      record.result = null;
+      record.state = 'failed';
+    };
+
+    const run = async () => {
+      let decoded = null;
+      let rawMe = meBuffer;
+      let rawParent = parentBuffer;
+      meBuffer = null;
+      parentBuffer = null;
+
+      try {
+        try {
+          decoded = await pipeline.decodePair(rawMe, rawParent, {signal});
+        } finally {
+          rawMe = null;
+          rawParent = null;
+        }
+      } catch (err) {
+        fail('decode', err);
+        return;
+      }
+      if (isCancelled()) return;
+
+      let takes;
+      record.state = 'transcribing';
+      const abortablePause = async ms => {
+        if (isCancelled()) throw makeCancelledError();
+        try {
+          await sleep(ms, undefined, {signal});
+        } catch {
+          throw makeCancelledError();
+        }
+      };
+      try {
+        takes = await pipeline.transcribe(decoded, abortablePause);
+      } catch (err) {
+        fail('transcribe', err);
+        return;
+      } finally {
+        decoded = null;
+      }
+      if (isCancelled()) return;
+
+      let proposal;
+      record.state = 'aligning';
+      try {
+        proposal = await pipeline.align(takes);
+      } catch (err) {
+        fail('align', err);
+        return;
+      }
+      if (isCancelled()) return;
+
+      let captionResult;
+      record.state = 'translating';
+      try {
+        captionResult = await pipeline.translateCaptions(takes, proposal, {signal});
+      } catch (err) {
+        if (isCancelled() || err?.code === 'JOB_CANCELLED' || err?.name === 'AbortError') return;
+        captionResult = {
+          captions: {me: [], parent: []},
+          warnings: ['Captions unavailable because translation failed.'],
+        };
+      }
+      if (isCancelled()) return;
+
+      // Exact PairResult shape from shared/types.ts — no audio data included.
+      record.result = {
+        version: 1,
+        takes: {
+          me: takes.me,
+          parent: takes.parent,
+        },
+        proposal: {
+          status: 'proposed',
+          split: proposal.split,
+          links: proposal.links,
+          warnings: [
+            ...(Array.isArray(proposal.warnings) ? proposal.warnings : []),
+            ...(Array.isArray(captionResult.warnings) ? captionResult.warnings : []),
+          ],
+        },
+        captions: {
+          me: captionResult.captions.me,
+          parent: captionResult.captions.parent,
+        },
+      };
+      record.state = 'ready';
+    };
+
+    run().catch(err => fail('internal', err));
+  }
+
   function removeOwned(id, sessionId) {
     const record = getOwned(id, sessionId);
     if (!record) return false;
@@ -149,5 +321,16 @@ export function createJobStore({
     }
   }
 
-  return {create, getOwned, toPublicJob, scheduleFixture, removeOwned, sweepExpired, clear, size: () => jobs.size};
+  return {
+    create,
+    getOwned,
+    toPublicJob,
+    scheduleFixture,
+    startLiveJob,
+    removeOwned,
+    sweepExpired,
+    clear,
+    size: () => jobs.size,
+    liveJobsStarted: () => liveJobsStarted,
+  };
 }

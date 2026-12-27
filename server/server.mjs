@@ -3,10 +3,14 @@ import {extname} from 'node:path';
 import Fastify from 'fastify';
 import cookie from '@fastify/cookie';
 import multipart from '@fastify/multipart';
+import {decodePair} from './audio.mjs';
+import {align, transcribe} from './milestone.mjs';
+import {translateCaptions} from './translate.mjs';
 import {
   DEFAULT_FIXTURE_STEP_MS,
   DEFAULT_MAX_JOBS_GLOBAL,
   DEFAULT_MAX_JOBS_PER_SESSION,
+  DEFAULT_MAX_LIVE_JOBS,
   DEFAULT_TTL_MS,
   createJobStore,
   loadFixtureResult,
@@ -42,6 +46,13 @@ const SUPPORTED_MIMES = new Set([
   'application/ogg',
 ]);
 
+const DEFAULT_PIPELINE = Object.freeze({
+  decodePair,
+  transcribe,
+  align,
+  translateCaptions,
+});
+
 function failed(code, message, retryable = false) {
   return {state: 'failed', code, message, retryable};
 }
@@ -76,15 +87,18 @@ export function buildApp({
   maxFileBytes = MAX_FILE_BYTES,
   maxPerSession = DEFAULT_MAX_JOBS_PER_SESSION,
   maxGlobal = DEFAULT_MAX_JOBS_GLOBAL,
+  maxLiveJobs = DEFAULT_MAX_LIVE_JOBS,
   now = () => Date.now(),
   sweepIntervalMs = 60_000,
   logger = false,
+  pipeline = DEFAULT_PIPELINE,
+  hasApiKey = () => Boolean(process.env.SARVAM_API_KEY?.trim()),
 } = {}) {
   const isProd = nodeEnv === 'production';
   const effectiveFixtureMode = Boolean(fixtureMode) && !isProd;
   const fixtureResult = effectiveFixtureMode ? loadFixtureResult() : null;
 
-  const store = createJobStore({ttlMs, maxPerSession, maxGlobal, now, sweepIntervalMs});
+  const store = createJobStore({ttlMs, maxPerSession, maxGlobal, maxLiveJobs, now, sweepIntervalMs});
   const app = Fastify({logger, trustProxy: false, bodyLimit: 1024 * 1024});
 
   app.register(cookie);
@@ -119,7 +133,7 @@ export function buildApp({
     ) {
       return sendError(reply, 400, 'INVALID_REQUEST', 'Upload exactly two audio recordings and both consent fields.', false);
     }
-    if (err.code === 'CAPACITY_EXCEEDED' || err.code === 'SESSION_LIMIT') {
+    if (err.code === 'CAPACITY_EXCEEDED' || err.code === 'SESSION_LIMIT' || err.code === 'LIVE_JOB_LIMIT') {
       return sendError(reply, err.statusCode || 429, err.code, err.message, Boolean(err.retryable));
     }
     return sendError(reply, 500, 'INTERNAL_ERROR', 'Processing failed unexpectedly.', false);
@@ -138,7 +152,6 @@ export function buildApp({
     for await (const part of req.parts()) {
       if (part.type === 'file') {
         if (!SIDES.has(part.fieldname) || files[part.fieldname]) {
-          // Drain stream so Fastify finishes cleanly without stalling.
           for await (const _ of part.file) { /* discard */ }
           return sendError(reply, 400, 'INVALID_REQUEST', 'Expected one file each for me and parent.', false);
         }
@@ -164,7 +177,7 @@ export function buildApp({
       }
     }
 
-    // Fail fast on missing consent before any processing or media acceptance checks.
+    // Fail fast on missing consent before any decoding or Sarvam request.
     if (fields.meConsent !== 'true' || fields.parentConsent !== 'true') {
       return sendError(reply, 403, 'CONSENT_REQUIRED', 'Both speakers must agree before processing.', false);
     }
@@ -184,13 +197,18 @@ export function buildApp({
       return sendError(reply, 400, 'DUPLICATE_RECORDING', 'Choose two independent recordings.', false);
     }
 
-    if (!effectiveFixtureMode) {
-      return sendError(reply, 503, 'PIPELINE_NOT_READY', 'Live processing is not enabled yet.', false);
+    if (!effectiveFixtureMode && !hasApiKey()) {
+      return sendError(reply, 503, 'SARVAM_NOT_CONFIGURED', 'Server is missing Sarvam API configuration.', false);
     }
 
     let sessionId = readValidSession(req);
+    const shouldSetCookie = !sessionId;
     if (!sessionId) {
       sessionId = randomBytes(24).toString('base64url');
+    }
+
+    const record = store.create({sessionId, isLive: !effectiveFixtureMode});
+    if (shouldSetCookie) {
       reply.setCookie(SESSION_COOKIE, sessionId, {
         httpOnly: true,
         sameSite: 'lax',
@@ -199,12 +217,18 @@ export function buildApp({
       });
     }
 
-    const record = store.create({sessionId});
-    // Fixture mode does not retain uploaded audio bytes.
-    files.me.buffer = null;
-    files.parent.buffer = null;
+    if (effectiveFixtureMode) {
+      files.me.buffer = null;
+      files.parent.buffer = null;
+      store.scheduleFixture(record, {result: fixtureResult, stepMs: fixtureStepMs});
+    } else {
+      const meBuffer = files.me.buffer;
+      const parentBuffer = files.parent.buffer;
+      files.me.buffer = null;
+      files.parent.buffer = null;
+      store.startLiveJob(record, {meBuffer, parentBuffer, pipeline});
+    }
 
-    store.scheduleFixture(record, {result: fixtureResult, stepMs: fixtureStepMs});
     return reply.code(202).send({id: record.id});
   });
 

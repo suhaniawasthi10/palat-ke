@@ -190,11 +190,11 @@ test('expired jobs return 404 with failed shape', async (t) => {
 });
 
 test('fixture mode is disabled when NODE_ENV=production', async (t) => {
-  const app = buildApp({fixtureMode: true, nodeEnv: 'production'});
+  const app = buildApp({fixtureMode: true, nodeEnv: 'production', hasApiKey: () => false});
   t.after(() => app.close());
 
   const res = await app.inject({method: 'POST', url: '/api/pairs', ...validPair()});
   assert.equal(res.statusCode, 503);
   assert.equal(res.json().state, 'failed');
-  assert.equal(res.json().code, 'PIPELINE_NOT_READY');
+  assert.equal(res.json().code, 'SARVAM_NOT_CONFIGURED');
 });
