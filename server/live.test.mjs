@@ -285,13 +285,14 @@ test('DELETE during transcribing cancels polling and prevents align and translat
   assert.equal(after.statusCode, 404);
 });
 
-test('transcription failure runs once, returns safe error code, and never leaks provider details', async (t) => {
+test('transcription failure runs once, returns safe error code, logs stage/name with redacted URL, and never leaks provider details', async (t) => {
   let transcribeCalls = 0;
+  const logs = [];
   const pipeline = {
     decodePair: async () => ({me: {duration: 1.5, audio: Buffer.alloc(1)}, parent: {duration: 1.5, audio: Buffer.alloc(2)}}),
     transcribe: async () => {
       transcribeCalls++;
-      throw new Error('https://signed.secret.example/audio?sig=TOPSECRET');
+      throw new Error('Batch failed at https://signed.secret.example/audio?sig=TOPSECRET');
     },
     align: async () => {
       throw new Error('should not run');
@@ -301,7 +302,13 @@ test('transcription failure runs once, returns safe error code, and never leaks 
     },
   };
 
-  const app = buildApp({fixtureMode: false, maxLiveJobs: 5, pipeline, hasApiKey: () => true});
+  const app = buildApp({
+    fixtureMode: false,
+    maxLiveJobs: 5,
+    pipeline,
+    hasApiKey: () => true,
+    logError: line => logs.push(line),
+  });
   t.after(() => app.close());
 
   const post = await app.inject({method: 'POST', url: '/api/pairs', ...pairPayload()});
@@ -318,6 +325,100 @@ test('transcription failure runs once, returns safe error code, and never leaks 
     retryable: false,
   });
   assert.ok(!JSON.stringify(body).includes('TOPSECRET'));
+  assert.equal(logs.length, 1);
+  assert.match(logs[0], /^pipeline transcribe failure: Error: Batch failed at \[redacted-url\]$/);
+  assert.ok(!logs[0].includes('TOPSECRET'));
+  assert.ok(!logs[0].includes('signed.secret.example'));
+});
+
+test('non-Error pipeline failure logs stage and error name without err.message', async (t) => {
+  const logs = [];
+  const pipeline = {
+    decodePair: async () => ({me: {duration: 1.5, audio: Buffer.alloc(1)}, parent: {duration: 1.5, audio: Buffer.alloc(2)}}),
+    transcribe: async () => {
+      throw new TypeError('sensitive transcript snippet');
+    },
+    align: async () => ({status: 'proposed', split: {me: null, parent: null}, links: [], warnings: []}),
+    translateCaptions: async () => ({captions: {me: [], parent: []}, warnings: []}),
+  };
+
+  const app = buildApp({
+    fixtureMode: false,
+    maxLiveJobs: 5,
+    pipeline,
+    hasApiKey: () => true,
+    logError: line => logs.push(line),
+  });
+  t.after(() => app.close());
+
+  const post = await app.inject({method: 'POST', url: '/api/pairs', ...pairPayload()});
+  const {id} = post.json();
+  const cookie = cookieFrom(post);
+
+  const {body} = await pollUntilTerminal(app, id, cookie);
+  assert.equal(body.state, 'failed');
+  assert.equal(body.code, 'TRANSCRIPTION_FAILED');
+  assert.deepEqual(logs, ['pipeline transcribe failure: TypeError']);
+});
+
+test('align failure after transcription does not fail job, does not retry align, adds warning, translates captions, and returns ready', async (t) => {
+  let alignCalls = 0;
+  let translateCalls = 0;
+  const logs = [];
+  const takes = {
+    me: {language: 'en-IN', duration: 1.5, words: [{id: 0, text: 'Bye.', start: 0, end: 1}]},
+    parent: {language: 'hi-IN', duration: 1.5, words: [{id: 0, text: 'अलविदा.', start: 0, end: 1}]},
+  };
+  const pipeline = {
+    decodePair: async () => ({me: {duration: 1.5, audio: Buffer.alloc(1)}, parent: {duration: 1.5, audio: Buffer.alloc(2)}}),
+    transcribe: async () => takes,
+    align: async () => {
+      alignCalls++;
+      throw new Error('Invalid model JSON. Timed words are saved. Retry alignment only.');
+    },
+    translateCaptions: async (_takes, proposal) => {
+      translateCalls++;
+      assert.deepEqual(proposal.split, {me: null, parent: null});
+      assert.deepEqual(proposal.links, []);
+      return {
+        captions: {
+          me: [{start: 0, end: 1, en: 'Bye.'}],
+          parent: [{start: 0, end: 1, en: 'Goodbye.'}],
+        },
+        warnings: ['parent note'],
+      };
+    },
+  };
+
+  const app = buildApp({
+    fixtureMode: false,
+    maxLiveJobs: 5,
+    pipeline,
+    hasApiKey: () => true,
+    logError: line => logs.push(line),
+  });
+  t.after(() => app.close());
+
+  const post = await app.inject({method: 'POST', url: '/api/pairs', ...pairPayload()});
+  assert.equal(post.statusCode, 202);
+  const {id} = post.json();
+  const cookie = cookieFrom(post);
+
+  const {body} = await pollUntilTerminal(app, id, cookie);
+  assert.equal(alignCalls, 1);
+  assert.equal(translateCalls, 1);
+  assert.equal(body.state, 'ready');
+  assert.deepEqual(body.result.proposal, {
+    status: 'proposed',
+    split: {me: null, parent: null},
+    links: [],
+    warnings: ['Moment alignment failed. Review splits manually.', 'parent note'],
+  });
+  assert.deepEqual(body.result.captions, {
+    me: [{start: 0, end: 1, en: 'Bye.'}],
+    parent: [{start: 0, end: 1, en: 'Goodbye.'}],
+  });
+  assert.deepEqual(logs, ['pipeline align failure: Error: Invalid model JSON. Timed words are saved. Retry alignment only.']);
 });
 
 test('missing SARVAM_API_KEY fails with 503 without consuming MAX_LIVE_JOBS', async (t) => {

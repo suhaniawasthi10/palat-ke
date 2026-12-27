@@ -71,6 +71,20 @@ function safePipelineError(stage, err) {
   };
 }
 
+function formatPipelineFailureLog(stage, err) {
+  const name = typeof err?.name === 'string' && err.name ? err.name : 'UnknownError';
+  if (name === 'Error' && typeof err?.message === 'string' && err.message.trim()) {
+    let cleaned = err.message
+      .replace(/https?:\/\/\S+/gi, '[redacted-url]')
+      .replace(/\s+/g, ' ')
+      .trim();
+    const key = process.env.SARVAM_API_KEY?.trim();
+    if (key) cleaned = cleaned.split(key).join('[redacted-key]');
+    return `pipeline ${stage} failure: ${name}: ${cleaned.slice(0, 160)}`;
+  }
+  return `pipeline ${stage} failure: ${name}`;
+}
+
 export function createJobStore({
   ttlMs = DEFAULT_TTL_MS,
   maxPerSession = DEFAULT_MAX_JOBS_PER_SESSION,
@@ -78,6 +92,7 @@ export function createJobStore({
   maxLiveJobs = DEFAULT_MAX_LIVE_JOBS,
   now = () => Date.now(),
   sweepIntervalMs = 60_000,
+  logError = line => console.error(line),
 } = {}) {
   const jobs = new Map();
   let liveJobsStarted = 0;
@@ -211,6 +226,7 @@ export function createJobStore({
         if (record.expiresAt <= now()) destroyRecord(record.id, record);
         return;
       }
+      logError(formatPipelineFailureLog(stage, err));
       record.error = safePipelineError(stage, err);
       record.result = null;
       record.state = 'failed';
@@ -261,8 +277,18 @@ export function createJobStore({
       try {
         proposal = await pipeline.align(takes);
       } catch (err) {
-        fail('align', err);
-        return;
+        if (isCancelled() || err?.code === 'JOB_CANCELLED' || err?.name === 'AbortError') {
+          if (record.expiresAt <= now()) destroyRecord(record.id, record);
+          return;
+        }
+        logError(formatPipelineFailureLog('align', err));
+        // Alignment failure after transcription must not fail the job or retry align.
+        proposal = {
+          status: 'proposed',
+          split: {me: null, parent: null},
+          links: [],
+          warnings: ['Moment alignment failed. Review splits manually.'],
+        };
       }
       if (isCancelled()) return;
 
@@ -272,6 +298,7 @@ export function createJobStore({
         captionResult = await pipeline.translateCaptions(takes, proposal, {signal});
       } catch (err) {
         if (isCancelled() || err?.code === 'JOB_CANCELLED' || err?.name === 'AbortError') return;
+        logError(formatPipelineFailureLog('translate', err));
         captionResult = {
           captions: {me: [], parent: []},
           warnings: ['Captions unavailable because translation failed.'],

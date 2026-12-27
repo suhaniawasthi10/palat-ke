@@ -91,6 +91,7 @@ export function buildApp({
   now = () => Date.now(),
   sweepIntervalMs = 60_000,
   logger = false,
+  logError = line => console.error(line),
   pipeline = DEFAULT_PIPELINE,
   hasApiKey = () => Boolean(process.env.SARVAM_API_KEY?.trim()),
 } = {}) {
@@ -98,7 +99,7 @@ export function buildApp({
   const effectiveFixtureMode = Boolean(fixtureMode) && !isProd;
   const fixtureResult = effectiveFixtureMode ? loadFixtureResult() : null;
 
-  const store = createJobStore({ttlMs, maxPerSession, maxGlobal, maxLiveJobs, now, sweepIntervalMs});
+  const store = createJobStore({ttlMs, maxPerSession, maxGlobal, maxLiveJobs, now, sweepIntervalMs, logError});
   const app = Fastify({logger, trustProxy: false, bodyLimit: 1024 * 1024});
 
   app.register(cookie);
