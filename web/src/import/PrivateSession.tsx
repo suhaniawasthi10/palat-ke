@@ -2,6 +2,7 @@ import { useEffect, useReducer, useRef, useState, type RefObject } from 'react'
 import type { Side } from '../../../shared/types'
 import { Threads } from '../Threads'
 import { ProcessPair } from './ProcessPair'
+import { Recorder } from './Recorder'
 import { inspectRecording, playbackError } from './recording'
 import { bothApproved, initialSession, sessionReducer } from './session'
 import './private.css'
@@ -65,12 +66,14 @@ function focusTitle(heading: HTMLHeadingElement | null) {
 export function PrivateSession({ onExit, onCleanupFailure }: { onExit: () => void, onCleanupFailure: () => void }) {
   const [{ screen, takes }, dispatch] = useReducer(sessionReducer, initialSession)
   const [relationship, setRelationship] = useState('')
+  const [recordingSide, setRecordingSide] = useState<Side | null>(null)
+  const [interrupted, setInterrupted] = useState<Side | null>(null)
   const [clearing, setClearing] = useState(false)
   const clearDialog = useRef<HTMLDialogElement>(null)
   const audioRef = useRef<HTMLAudioElement>(null)
   const names = { me: 'Your side', parent: relationship.trim() ? relationship.trim() + '’s side' : 'Their side' }
   const approvals = Number(!!takes.me?.approved) + Number(!!takes.parent?.approved)
-  const hasFiles = !!takes.me || !!takes.parent || screen.kind === 'reading'
+  const hasFiles = !!takes.me || !!takes.parent || screen.kind === 'reading' || !!recordingSide
 
   useEffect(() => {
     if (!hasFiles) return
@@ -82,7 +85,10 @@ export function PrivateSession({ onExit, onCleanupFailure }: { onExit: () => voi
     return () => window.removeEventListener('beforeunload', confirmExit)
   }, [hasFiles])
 
-  async function select(side: Side, file: File) {
+  async function select(side: Side, file: File, wasInterrupted = false) {
+    setRecordingSide(null)
+    if (wasInterrupted) setInterrupted(side)
+    else if (interrupted === side) setInterrupted(null)
     const other = side === 'me' ? 'parent' : 'me'
     dispatch({ type: 'select', side, file })
     const checked = await inspectRecording(file, takes[other]?.file)
@@ -95,13 +101,18 @@ export function PrivateSession({ onExit, onCleanupFailure }: { onExit: () => voi
   }
 
   function content() {
+    if (recordingSide) {
+      return <Recorder side={recordingSide} name={names[recordingSide]}
+        onCancel={() => setRecordingSide(null)}
+        onReady={(file, stopped) => select(recordingSide, file, stopped)} />
+    }
     if (screen.kind === 'pair') {
       return (
         <div className="pair-layout">
           <div className="invitation">
             <p className="session-label">Two recordings · One goodbye</p>
             <h1 ref={focusTitle} tabIndex={-1}>Where did you last see each other? <i>What did you do next?</i></h1>
-            <p>Record separately in any language. Aim for 45–90 seconds each, then take turns adding your files in private.</p>
+            <p>Take turns in private. Record here or choose a file, in any language. Aim for 45–90 seconds each.</p>
           </div>
           <div className="take-list">
             <label className="relationship">Who stayed behind? <span>(optional)</span>
@@ -122,7 +133,11 @@ export function PrivateSession({ onExit, onCleanupFailure }: { onExit: () => voi
                     <button className="file-action" aria-label={'Review ' + names[side]}
                       onClick={() => dispatch({ type: 'review', side })}>Review <span aria-hidden="true">→</span></button>
                   ) : (
-                    <ChooseFile label={names[side]} onSelect={file => select(side, file)} />
+                    <div className="take-options">
+                      <button className="record-action" aria-label={'Record ' + names[side]}
+                        onClick={() => setRecordingSide(side)}>Record</button>
+                      <ChooseFile label={names[side]} onSelect={file => select(side, file)} />
+                    </div>
                   )}
                 </div>
               )
@@ -154,12 +169,14 @@ export function PrivateSession({ onExit, onCleanupFailure }: { onExit: () => voi
         {take && (
           <>
             <p className="file-name">{take.file.name}</p>
+            {interrupted === side && <p role="alert">The microphone was interrupted. Check the ending before you approve.</p>}
             <AudioReview audioRef={audioRef} file={take.file}
               onError={() => dispatch({ type: 'failed', file: take.file, message: playbackError })} />
           </>
         )}
         <div className="file-options">
           <ChooseFile label={names[side]} replace={!!take} onSelect={file => select(side, file)} />
+          <button onClick={() => setRecordingSide(side)}>{take ? 'Retake' : 'Record'}</button>
           {take && <button onClick={() => dispatch({ type: 'discard' })}>Discard take</button>}
         </div>
         {take && (
@@ -181,7 +198,7 @@ export function PrivateSession({ onExit, onCleanupFailure }: { onExit: () => voi
     <main className="private-session">
       <header>
         <div className="brand"><img src="/mark.svg" width="50" height="27" alt="" />Palat <i>Ke.</i></div>
-        {hasFiles
+        {recordingSide ? null : hasFiles
           ? <button onClick={() => {
               audioRef.current?.pause()
               setClearing(true)
@@ -201,7 +218,7 @@ export function PrivateSession({ onExit, onCleanupFailure }: { onExit: () => voi
       </footer>
       <dialog ref={clearDialog} aria-labelledby="clear-title" onClose={() => setClearing(false)}>
         <h2 id="clear-title">Clear this session?</h2>
-        <p>This removes both takes and approvals from this tab and requests deletion of any submitted job. Your original files stay on your device.</p>
+        <p>This removes both takes and approvals from this tab and requests deletion of any submitted job. Recordings made here will be lost. Imported files stay on your device.</p>
         <form method="dialog">
           <button>Cancel</button>
           <button className="primary" type="button" onClick={onExit}>Clear and exit</button>

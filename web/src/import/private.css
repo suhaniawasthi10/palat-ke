@@ -252,3 +252,33 @@
   .private-session footer { font-size: 12px; margin-block: 16px 20px; }
   .private-session dialog { padding: 20px; }
 }
+
+.take-options { display: flex; align-items: center; gap: 20px; }
+.take-options .record-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--accent);
+}
+.record-action::before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  background: currentColor;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #0b0e12, 0 0 0 3px currentColor;
+}
+.recorder .session-label { color: var(--accent); overflow-wrap: anywhere; }
+.recorder [role=status] { margin-bottom: 12px; color: var(--accent); }
+.recorder [role=alert], .review [role=alert] { margin: 16px auto; color: #ffb798; line-height: 1.5; }
+.recorder [role=timer] { font: 42px var(--serif); font-variant-numeric: tabular-nums; }
+.recorder meter { display: block; width: min(260px, 85%); height: 14px; margin: 12px auto 24px; }
+.recorder meter[hidden] { display: none; }
+.recorder meter::-webkit-meter-optimum-value { background: var(--accent); }
+.recorder .cancel-take { display: block; margin: 10px auto 0; }
+@media (max-width: 1080px) {
+  .take-options { flex-direction: column; flex-shrink: 0; align-items: flex-end; gap: 0; }
+  .take-row { padding-block: 10px; }
+  .take-options button, .review .file-options button { font-size: 14px; }
+  .file-options { gap: 4px 16px; flex-wrap: wrap; }
+}
