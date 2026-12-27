@@ -10,11 +10,11 @@ function focusHeading(heading: HTMLHeadingElement | null) {
   heading?.focus()
 }
 
-export function Goodbye({ player, otherSide }: { player: Playback, otherSide: string }) {
+export function Goodbye({ player, otherSide, label }: { player: Playback, otherSide: string, label: string }) {
   return (
     <section className="after fork" aria-labelledby="goodbye">
       <div className="fork-center">
-        <p className="fork-label">The parting point</p>
+        <p className="fork-label">{label}</p>
         <h2 id="goodbye" ref={focusHeading} tabIndex={-1}>
           This is where you<br />said <i>goodbye.</i>
         </h2>

@@ -4,6 +4,7 @@ import { browserAudio } from './audio'
 import { CallQuestion, Goodbye } from './Goodbye'
 import { clock, Duet } from './Duet'
 import { Playback } from './playback'
+import type { Question } from './question'
 import { ReviewDialog } from './ReviewDialog'
 import { applyReview, initialReview, sides } from './review'
 import './player.css'
@@ -49,10 +50,13 @@ type PlayerProps = {
   names?: Both<string>
   paused?: boolean
   setting?: string
+  goodbye?: string
+  question?: Question
   entry?: 'listen' | 'play' | 'goodbye'
 }
 
-export function Player({ result: source, buffers, names = defaultNames, paused = false, setting = '', entry = 'listen' }: PlayerProps) {
+export function Player({ result: source, buffers, names = defaultNames, paused = false,
+  setting = '', goodbye = 'The parting point', question, entry = 'listen' }: PlayerProps) {
   const original = useMemo(() => initialReview(source), [source])
   const [saved, setSaved] = useState(original)
   const [editing, setEditing] = useState(false)
@@ -87,15 +91,17 @@ export function Player({ result: source, buffers, names = defaultNames, paused =
           }} />
       )}
       {!missing.length && <Listening result={result} buffers={buffers} names={names} paused={paused || editing} setting={setting}
+        goodbye={goodbye} question={saved === original ? question : undefined}
         entry={saved === original ? entry : 'listen'} />}
     </>
   )
 }
 
-function Listening({ result, buffers, names, paused, setting, entry }: Required<PlayerProps>) {
+function Listening({ result, buffers, names, paused, setting, entry, goodbye, question: prompt }:
+  Required<Omit<PlayerProps, 'question'>> & Pick<PlayerProps, 'question'>) {
   const [captions, setCaptions] = useState(true)
   const [, refresh] = useReducer(n => n + 1, 0)
-  const player = useMemo(() => new Playback(result, browserAudio(buffers), refresh), [result, buffers])
+  const player = useMemo(() => new Playback(result, browserAudio(buffers), refresh, prompt), [result, buffers, prompt])
   const { side, times, position, bounds, playing, atGoodbye, caption, error, kind, question } = player.view()
   const ending = kind === 'ending'
 
@@ -118,7 +124,7 @@ function Listening({ result, buffers, names, paused, setting, entry }: Required<
   }, [playing])
 
   if (player.stop === null) return <p role="status">Review your goodbye point before listening.</p>
-  if (atGoodbye) return <Goodbye player={player} otherSide={names.parent} />
+  if (atGoodbye) return <Goodbye player={player} otherSide={names.parent} label={goodbye} />
   if (question) {
     return <CallQuestion player={player} question={question} side={side} playing={playing} error={error} />
   }

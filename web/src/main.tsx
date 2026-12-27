@@ -6,15 +6,19 @@ import { Threads } from './Threads'
 import { PrivateSession } from './import/PrivateSession'
 import { Player } from './player/Player'
 import { validCut } from './player/review'
+import { loadRelease, type Example } from './example'
 
-const example = import.meta.env.DEV ? (await import('./FixturePreview')).example : null
+declare const __HAS_EXAMPLE__: boolean
+const preview: Example | null = import.meta.env.DEV && !__HAS_EXAMPLE__
+  ? (await import('./FixturePreview')).example : null
+let released: Promise<Example | null> | undefined
 
 type Screen = 'home' | 'create' | 'play' | 'goodbye' | 'listen'
 
 function currentScreen(): Screen {
   const query = new URLSearchParams(location.search)
   if (query.has('create')) return 'create'
-  if (example && (query.has('example') || query.has('review'))) {
+  if ((__HAS_EXAMPLE__ || preview) && (query.has('example') || query.has('review'))) {
     return query.get('example') === 'goodbye' ? 'goodbye' : 'listen'
   }
   return 'home'
@@ -22,9 +26,16 @@ function currentScreen(): Screen {
 
 function App() {
   const [screen, setScreen] = useState(currentScreen)
+  const [example, setExample] = useState<Example | undefined | null>(__HAS_EXAMPLE__ ? undefined : preview)
   const [cleanupFailed, setCleanupFailed] = useState(false)
   const [help, setHelp] = useState(false)
   const dialog = useRef<HTMLDialogElement>(null)
+
+  useEffect(() => {
+    if (screen === 'create' || example !== undefined) return
+    released ??= loadRelease()
+    void released.then(setExample)
+  }, [screen, example])
 
   useEffect(() => {
     function restore() {
@@ -46,7 +57,7 @@ function App() {
     flushSync(() => setScreen(target))
   }
 
-  const landing = screen === 'home'
+  const landing = screen === 'home' || !example
   return (
     <>
       {cleanupFailed && (
@@ -70,7 +81,7 @@ function App() {
               dialog.current?.showModal()
             }}>How it works <span aria-hidden="true">↗</span></button>
           </header>
-          {landing || !example ? <Home start={start} /> : (
+          {landing || !example ? <Home start={start} example={example} /> : (
             <Player {...example} paused={help} entry={screen === 'goodbye' ? 'goodbye' : screen === 'play' ? 'play' : 'listen'} />
           )}
         </main>
@@ -88,7 +99,10 @@ function App() {
   )
 }
 
-function Home({ start }: { start: (target: 'goodbye' | 'play') => void }) {
+function Home({ start, example }: {
+  start: (target: 'goodbye' | 'play') => void
+  example: Example | null | undefined
+}) {
   const stop = example && validCut(example.result.takes.me, example.result.proposal.split.me)?.stopSeconds
   return (
     <>
@@ -102,7 +116,9 @@ function Home({ start }: { start: (target: 'goodbye' | 'play') => void }) {
           </button>
           <a className="create-story" href="?create">Create your own <span aria-hidden="true">↗</span></a>
         </div>
-        <small id="example-state">Preprocessed · {example?.description ?? 'Example unavailable'}</small>
+        <small id="example-state" role="status">
+          Preprocessed · {example === undefined ? 'Loading example…' : example?.description ?? 'Example unavailable'}
+        </small>
       </div>
       <Threads />
       <footer>

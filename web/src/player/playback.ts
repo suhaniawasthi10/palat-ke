@@ -24,6 +24,7 @@ export class Playback {
     private readonly result: PairResult,
     private readonly audio: AudioOutput,
     private readonly changed: () => void,
+    private readonly exampleQuestion?: Question,
   ) {
     this.stop = validCut(result.takes.me, result.proposal.split.me)?.stopSeconds ?? null
     this.links = validLinks(result)
@@ -89,7 +90,10 @@ export class Playback {
     if (passage.kind === 'ending') {
       const { side, heardFrom, end } = passage
       const cue = heardPhrase(this.result.captions[side], heardFrom, end) ?? passage.evidence
-      this.passage = { kind: 'question', side, question: followUp(side, cue) }
+      // The released question belongs only to its specific, fully heard phrase.
+      const prompt = this.exampleQuestion
+      const question = side === 'parent' && cue && prompt?.cue === cue ? prompt : followUp(side, cue)
+      this.passage = { kind: 'question', side, question }
     }
     this.move(this.bounds.end, false)
   }
