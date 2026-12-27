@@ -1,0 +1,122 @@
+import { useEffect, useMemo, useReducer, useState } from 'react'
+import type { Both, PairResult, Side } from '../../../shared/types'
+import { browserAudio } from './audio'
+import { Playback } from './playback'
+import './player.css'
+
+const names = { me: 'Your side', parent: 'Their side' }
+
+function clock(seconds: number) {
+  const hundredths = Math.round(seconds * 100)
+  const minutes = Math.floor(hundredths / 6000)
+  return String(minutes).padStart(2, '0') + ':' + ((hundredths % 6000) / 100).toFixed(2).padStart(5, '0')
+}
+
+type TrackProps = {
+  side: Side
+  active: boolean
+  duration: number
+  time: number
+  links: Playback['links']
+}
+
+function Track({ side, active, duration, time, links }: TrackProps) {
+  return (
+    <div className={'track ' + side} aria-current={active}>
+      <span className="side">{names[side]}</span>
+      <div className="rail" aria-hidden="true">
+        {links.map(link => {
+          const { start, end } = link[side]
+          return <span key={start} className="interval" style={{
+            left: (start / duration) * 100 + '%',
+            width: ((end - start) / duration) * 100 + '%',
+          }} />
+        })}
+        <span className="pin" style={{ left: (time / duration) * 100 + '%' }} />
+      </div>
+      <span className="clock">
+        {clock(time)}
+        <span className="duration"> / {clock(duration).slice(0, 5)}</span>
+      </span>
+    </div>
+  )
+}
+
+type PlayerProps = { result: PairResult, buffers: Both<AudioBuffer> }
+
+export function Player({ result, buffers }: PlayerProps) {
+  const [captions, setCaptions] = useState(true)
+  const [, refresh] = useReducer(n => n + 1, 0)
+  const player = useMemo(() => new Playback(result, browserAudio(buffers), refresh), [result, buffers])
+  const { side, times, position, bounds, playing, link, atGoodbye, caption, error } = player.view()
+  const visiting = side === 'parent'
+  const count = player.links.length
+
+  useEffect(() => () => player.dispose(), [player])
+  useEffect(() => {
+    if (!playing) return
+    let frame = requestAnimationFrame(update)
+    function update() {
+      refresh()
+      frame = requestAnimationFrame(update)
+    }
+    return () => cancelAnimationFrame(frame)
+  }, [playing])
+
+  if (player.stop === null) return <p role="status">Review your goodbye point before listening.</p>
+
+  const action = playing ? 'Pause' : atGoodbye ? 'Replay' : 'Play'
+  const jump = player.links.find(item => item.me.start > position) ?? player.links[0]
+
+  return (
+    <section className="player" aria-label="Two recordings">
+      <div className="listening">
+        <div className={'current ' + side}>
+          <h2 aria-live="polite">
+            <span>{names[side]}</span> / {count} shared {count === 1 ? 'moment' : 'moments'}
+          </h2>
+          <p className="caption" aria-live="polite">
+            {atGoodbye ? 'Goodbye.' : captions && caption ? '“' + caption + '”' : ''}
+          </p>
+        </div>
+        <div className="tracks">
+          {(['me', 'parent'] as const).map(key => (
+            <Track key={key} side={key} active={side === key} duration={result.takes[key].duration}
+              time={times[key]} links={player.links} />
+          ))}
+        </div>
+      </div>
+
+      <div className="controls">
+        <button className="play" aria-label={action} title={action} onClick={() => player.toggle()}>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d={playing ? 'M6 5h4v14H6zM14 5h4v14h-4z' : 'M6 4l14 8-14 8z'} />
+          </svg>
+        </button>
+        <button className="restart" aria-label="Restart current passage" title="Restart current passage"
+          onClick={() => player.seek(bounds.start)}>
+          <svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" fill="none"
+            strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M4 10a8 8 0 1 1 2 8M4 4v6h6" />
+          </svg>
+        </button>
+        <input type="range" aria-label={'Seek ' + names[side].toLowerCase()}
+          aria-valuetext={clock(position)} value={position}
+          min={bounds.start} max={bounds.end} step="0.01"
+          onChange={event => player.seek(event.currentTarget.valueAsNumber)} />
+        <button className="captions" aria-label="English captions" aria-pressed={captions}
+          title="English captions" onClick={() => setCaptions(!captions)}><span>CC</span></button>
+        {link ? (
+          <button className="switch" onClick={() => player.switchSide()}>
+            <span aria-hidden="true">⇄</span>{visiting ? 'Return to your side' : 'Hear their side'}
+          </button>
+        ) : jump && (
+          <button className="switch" onClick={() => player.seek(jump.me.start)}>
+            {jump.me.start > position ? 'Next shared moment' : 'Back to shared moment'}
+          </button>
+        )}
+      </div>
+      {error && <p role="alert">Playback failed. Check your audio and try again.</p>}
+    </section>
+  )
+}

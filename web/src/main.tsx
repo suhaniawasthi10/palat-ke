@@ -10,7 +10,7 @@ function App() {
       <div className="cover">
         <header>
           <img src="/mark.svg" width="52" height="28" alt="" />
-          {FixturePreview && <span>Invented test data · No audio</span>}
+          {FixturePreview && <span>Invented test data · Test tones</span>}
         </header>
         <div className="title">
           <h1>Palat <i>Ke.</i></h1>

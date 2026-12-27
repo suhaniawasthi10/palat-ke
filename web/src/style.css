@@ -21,7 +21,7 @@ main {
 
 .cover {
   flex: 1;
-  min-height: max(410px, 57svh);
+  min-height: max(350px, 48svh);
   position: relative;
   display: grid;
   align-items: center;
@@ -73,87 +73,6 @@ h1 {
   vector-effect: non-scaling-stroke;
 }
 
-.moments {
-  padding: clamp(36px, 6vh, 90px) var(--gutter) clamp(44px, 8vh, 112px);
-}
-
-h2 {
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: .15em;
-  text-transform: uppercase;
-  color: #e9d6b4;
-}
-
-.moment {
-  display: grid;
-  grid-template-columns: 40% 1fr;
-  align-items: center;
-}
-
-.moment + .moment { margin-top: 32px; }
-
-.moment p {
-  margin-top: 10px;
-  font: italic clamp(40px, 4.4vw, 84px)/1.1 var(--serif);
-  letter-spacing: -.045em;
-  overflow-wrap: anywhere;
-}
-
-.tracks {
-  display: grid;
-  gap: 23px;
-}
-
-.track {
-  display: grid;
-  grid-template-columns: 96px 1fr auto;
-  align-items: center;
-  column-gap: 22px;
-  padding-bottom: 20px;
-  font-size: 15px;
-}
-
-.me { --accent: var(--orange); }
-.parent { --accent: var(--blue); }
-.side { color: var(--accent); }
-.side::before {
-  content: '';
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  margin-right: 10px;
-  border-radius: 50%;
-  background: currentColor;
-}
-
-.rail {
-  height: 2px;
-  background: #ffffff38;
-  position: relative;
-}
-
-.interval {
-  position: absolute;
-  top: -2px;
-  height: 6px;
-  border-radius: 6px;
-  background: var(--accent);
-}
-
-time, .range {
-  font-family: ui-monospace, 'SFMono-Regular', monospace;
-  font-variant-numeric: tabular-nums;
-}
-
-.range {
-  position: absolute;
-  top: 14px;
-  white-space: nowrap;
-  color: #c4c3c2;
-  font-size: 12px;
-}
-
 @media (min-width: 761px) and (max-aspect-ratio: 1/1) {
   .cover {
     background-position: 72% center;
@@ -164,8 +83,8 @@ time, .range {
 
 @media (max-width: 760px) {
   .cover {
-    min-height: 440px;
-    padding-block: 104px 50px;
+    min-height: 355px;
+    padding-block: 82px 50px;
     align-items: start;
     background:
       linear-gradient(#000b, #0004 46%, transparent 66%, #07090b),
@@ -176,11 +95,5 @@ time, .range {
   header img { width: 42px; }
   h1 { font-size: clamp(70px, 18vw, 105px); }
   .title p { margin-top: 12px; font-size: clamp(20px, 5.3vw, 28px); }
-  .moment { grid-template-columns: 1fr; gap: 30px; }
-  .moment p { font-size: 42px; }
-  .moments { padding-block: 30px 36px; }
-  .track { grid-template-columns: 82px 1fr auto; column-gap: 12px; font-size: 14px; }
-  .side::before { margin-right: 7px; }
-  .tracks { gap: 16px; }
   .threads { height: 62px; }
 }

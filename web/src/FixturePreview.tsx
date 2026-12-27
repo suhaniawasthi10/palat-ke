@@ -1,57 +1,31 @@
 import fixture from '../../shared/fixture.json'
-import type { PairResult, Side, Span } from '../../shared/types'
 import { parseJob } from './job'
+import { Player } from './player/Player'
+
+// Two non-musical test signals, local to the dev preview. The quiet pulses
+// make it easy to hear which source is active and when it changes.
+function testTone(duration: number, frequency: number) {
+  const sampleRate = 24000
+  const length = Math.ceil(duration * sampleRate)
+  const buffer = new AudioBuffer({ length, numberOfChannels: 1, sampleRate })
+  const samples = buffer.getChannelData(0)
+  for (let i = 0; i < length; i++) {
+    const seconds = i / sampleRate
+    const pulse = 0.5 - 0.5 * Math.cos(2 * Math.PI * 2 * seconds)
+    samples[i] = 0.09 * pulse * Math.sin(2 * Math.PI * frequency * seconds)
+  }
+  return buffer
+}
 
 const job = parseJob(fixture)
-const sideNames = { me: 'Your side', parent: 'Their side' }
-
-function clock(seconds: number) {
-  const minutes = Math.floor(seconds / 60).toString().padStart(2, '0')
-  const remainder = Math.floor(seconds % 60).toString().padStart(2, '0')
-  return minutes + ':' + remainder
-}
-
-function Track({ side, duration, span }: { side: Side, duration: number, span?: Span }) {
-  return (
-    <div className={'track ' + side}>
-      <span className="side">{sideNames[side]}</span>
-      <div className="rail">
-        {span && (
-          <div className="interval" style={{
-            left: (span.start / duration) * 100 + '%',
-            width: ((span.end - span.start) / duration) * 100 + '%',
-          }}>
-            <span className="range">{span.start}–{span.end} s</span>
-          </div>
-        )}
-      </div>
-      <time dateTime={'PT' + duration + 'S'}>{clock(duration)}</time>
-    </div>
-  )
-}
-
-function Moments({ result }: { result: PairResult }) {
-  const { takes, proposal: { links } } = result
-  const rows = links.length ? links : [null]
-  return (
-    <section className="moments" aria-label="Fixture preview">
-      <h2>{links.length} shared {links.length === 1 ? 'moment' : 'moments'}</h2>
-      {rows.map((link, index) => (
-        <div className="moment" key={index}>
-          <p>{link ? '“' + link.me.text + '”' : 'No matching events'}</p>
-          <div className="tracks">
-            <Track side="me" duration={takes.me.duration} span={link?.me} />
-            <Track side="parent" duration={takes.parent.duration} span={link?.parent} />
-          </div>
-        </div>
-      ))}
-    </section>
-  )
-}
+const buffers = job?.state === 'ready' ? {
+  me: testTone(job.result.takes.me.duration, 260),
+  parent: testTone(job.result.takes.parent.duration, 590),
+} : null
 
 export default function FixturePreview() {
-  if (job?.state !== 'ready') {
+  if (job?.state !== 'ready' || !buffers) {
     return <p role="alert">The fixture needs a valid, ready response.</p>
   }
-  return <Moments result={job.result} />
+  return <Player result={job.result} buffers={buffers} />
 }
