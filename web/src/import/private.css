@@ -1,0 +1,216 @@
+.private-session {
+  --muted: #c0bdb7;
+  --line: #fff8eb38;
+  background:
+    radial-gradient(ellipse at 0% 95%, #271814, transparent 58%),
+    radial-gradient(ellipse at 100% 24%, #0f202b, transparent 55%), #090c0f;
+}
+
+.private-session header {
+  position: static;
+  margin: clamp(16px, 3.2svh, 46px) var(--gutter) 0;
+}
+
+.brand {
+  font: 30px/1 var(--serif);
+  letter-spacing: -.055em;
+}
+
+.brand img {
+  margin-right: 12px;
+  vertical-align: -3px;
+}
+
+.private-session button {
+  color: var(--paper);
+  background: transparent;
+  font: 500 15px/1.3 -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  min-height: 44px;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.private-session button:hover { text-decoration: underline; text-underline-offset: 5px; }
+.private-session :is(input, button):focus-visible { outline: 2px solid var(--blue); outline-offset: 5px; }
+.private-session h1:focus { outline: none; }
+
+.private-session .primary {
+  min-height: 50px;
+  padding: 0 26px;
+  background: #ffe7ba;
+  border-radius: 28px;
+  color: #100f0e;
+  font-weight: 600;
+}
+
+.primary span, .file-action span { margin-left: 6px; font-size: 18px; }
+.private-session .primary:hover { text-decoration: none; }
+.private-session .primary:hover:enabled { background: var(--paper); }
+.private-session .primary:disabled { opacity: .42; cursor: default; }
+
+.session-body {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  padding: clamp(40px, 8svh, 100px) var(--gutter) clamp(28px, 6svh, 80px);
+}
+
+.session-label {
+  color: #ffe7ba;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+
+.private-session h1 {
+  font: 400 clamp(44px, 5.05vw, 88px)/1.05 var(--serif);
+  max-width: 11em;
+  margin: 24px 0;
+  text-wrap: balance;
+  letter-spacing: -.052em;
+}
+
+.pair-layout {
+  width: min(100%, 1440px);
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 8vw;
+}
+
+.invitation h1 i { display: block; }
+.invitation p:last-child, .session-center h1 + p, .private-session dialog p {
+  color: var(--muted);
+  font-size: 17px;
+  line-height: 1.6;
+  max-width: 44ch;
+}
+
+.take-list { min-width: 0; }
+.relationship { display: block; margin-bottom: 20px; font-size: 16px; }
+.relationship span { font-size: 14px; color: var(--muted); }
+.relationship input {
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  font: inherit;
+  padding: 10px 0 14px;
+  color: var(--paper);
+}
+
+.relationship input::placeholder { color: #a5adb3; }
+
+.take-row, .pair-actions, .file-options, .private-session dialog form {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 18px;
+}
+
+.take-row {
+  padding: 24px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.private-session .me { --accent: var(--orange); }
+.private-session .parent { --accent: var(--blue); }
+
+.take-row h2 {
+  color: var(--accent);
+  font: 400 clamp(25px, 2.5vw, 38px)/1.1 var(--serif);
+  letter-spacing: -.04em;
+  overflow-wrap: anywhere;
+}
+
+.take-row p, .pair-actions, .file-name, .consent-note {
+  margin-top: 6px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.file-action { flex-shrink: 0; }
+.file-action span { color: var(--accent); }
+.pair-actions { margin-top: 32px; }
+
+.review, .session-center { width: min(100%, 540px); text-align: center; }
+.review h1, .session-center h1 { max-width: none; overflow-wrap: anywhere; }
+.review .session-label { color: var(--accent); }
+.review [role="alert"] { color: #ffb798; }
+.file-name { overflow-wrap: anywhere; margin-bottom: 15px; }
+.review audio { display: block; width: 100%; color-scheme: light; }
+.file-options { margin: 8px 0 20px; justify-content: center; gap: 30px; }
+.file-options button { font-size: 14px; }
+.consent {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  text-align: left;
+  font-size: 16px;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.consent input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 2px 0 0;
+  accent-color: var(--accent);
+}
+
+.consent-note { margin: 12px 0 26px 34px; text-align: left; }
+.review .primary { min-width: 150px; }
+.session-center h1 + p { margin: 0 auto 28px; }
+.private-session .threads { position: static; flex: none; height: clamp(48px, 11svh, 146px); }
+.private-session footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 24px var(--gutter) 28px;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.private-session footer svg { flex: none; }
+
+.private-session dialog {
+  width: min(420px, 90%);
+  padding: 28px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: #111619;
+  color: var(--paper);
+}
+
+.private-session dialog::backdrop { background: #000b; }
+.private-session dialog h2 { font: 32px var(--serif); letter-spacing: -.03em; }
+.private-session dialog p { margin-block: 18px 24px; font-size: 16px; }
+
+@media (max-width: 800px) {
+  .private-session header { font-size: 13px; }
+  .private-session header button { font-size: 14px; }
+  .brand { font-size: 23px; }
+  .brand img { width: 40px; margin-right: 8px; vertical-align: -6px; }
+  .session-body { padding-block: 32px; }
+  .pair-layout { max-width: 510px; grid-template-columns: minmax(0, 1fr); gap: 32px; }
+  .private-session h1 { font-size: clamp(32px, 9vw, 48px); margin-block: 14px; }
+  .invitation p:last-child { font-size: 15px; }
+  .relationship { margin-bottom: 4px; }
+  .relationship input { margin-top: 2px; }
+  .session-label { font-size: 11px; }
+  .take-row { padding-block: 14px; }
+  .take-row p { font-size: 13px; }
+  .pair-actions { margin-top: 22px; gap: 8px; }
+  .private-session .primary { padding-inline: 19px; }
+  .private-session .threads { height: 55px; }
+  .private-session footer { font-size: 12px; margin-block: 16px 20px; }
+  .private-session dialog { padding: 20px; }
+}

@@ -60,6 +60,26 @@ h1 {
   letter-spacing: -.035em;
 }
 
+.create-story {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 28px;
+  min-height: 48px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 28px;
+  font: 600 15px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  color: #0b0c0e;
+  background: #ffe7ba;
+  cursor: pointer;
+}
+
+.create-story span { font-size: 19px; }
+.create-story:hover { background: var(--paper); }
+.create-story:focus-visible { outline: 2px solid var(--blue); outline-offset: 4px; }
+main:has(.after) .create-story { display: none; }
+
 .threads {
   position: absolute;
   width: 100%;
@@ -95,5 +115,6 @@ h1 {
   header img { width: 42px; }
   h1 { font-size: clamp(70px, 18vw, 105px); }
   .title p { margin-top: 12px; font-size: clamp(20px, 5.3vw, 28px); }
+  .create-story { margin-top: 18px; min-height: 44px; padding: 0 17px; font-size: 14px; }
   .threads { height: 62px; }
 }
