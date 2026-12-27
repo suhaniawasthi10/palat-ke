@@ -1,6 +1,6 @@
 import fixture from '../../shared/fixture.json'
 import { parseJob } from './job'
-import { Player } from './player/Player'
+
 
 // Two non-musical test signals, local to the dev preview. The quiet pulses
 // make it easy to hear which source is active and when it changes.
@@ -29,9 +29,9 @@ const buffers = job?.state === 'ready' ? {
   parent: testTone(job.result.takes.parent.duration, 590),
 } : null
 
-export default function FixturePreview() {
-  if (job?.state !== 'ready' || !buffers) {
-    return <p role="alert">The fixture needs a valid, ready response.</p>
-  }
-  return <Player result={job.result} buffers={buffers} />
-}
+export const example = job?.state === 'ready' && buffers ? {
+  buffers, result: job.result,
+  description: 'Test tones',
+  setting: 'A rainy afternoon',
+  people: 'Two perspectives',
+} : null

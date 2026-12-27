@@ -2,20 +2,23 @@ main:has(.after) {
   background: radial-gradient(ellipse at 50% 89%, #2a2021, #0a0d10 75%);
 }
 
-main:has(.after) .cover {
-  flex: none;
-  align-items: center;
-  min-height: 0;
-  height: clamp(80px, 12svh, 135px);
-  background: none;
-  padding: 0 var(--gutter);
+main:has(.fork) .review-bar,
+.private-session:has(.fork) :is(.threads, footer, .story-warnings) { display: none; }
+.private-session:has(.fork) .session-body { padding-block: 0; align-items: stretch; }
+.story:has(.fork) { display: flex; flex-direction: column; }
+.fork-label {
+  overflow-wrap: anywhere;
+  color: #ffe7ba;
+  font-size: 11px;
+  line-height: 1.4;
+  text-transform: uppercase;
+  letter-spacing: .2em;
+  font-weight: 600;
+  margin-bottom: clamp(18px, 2.8svh, 30px);
 }
-
-main:has(.after) header { inset-block: 0; }
-main:has(.after) .title { margin-left: 62px; }
-main:has(.after) h1 { font-size: 30px; }
-main:has(.after) :is(.title p, .threads) { display: none; }
-
+.fork .paths small { overflow-wrap: anywhere; }
+.fork .paths button { min-width: 0; }
+.fork .paths { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .after {
   flex: 1;
   display: flex;
@@ -42,9 +45,10 @@ main:has(.after) :is(.title p, .threads) { display: none; }
   margin: auto;
   padding-bottom: 5svh;
 }
+.fork-center { padding-bottom: 2svh; }
 
 .fork h2, .prompt h2 {
-  font: 400 clamp(36px, min(5.9vw, 10svh), 98px)/1.07 var(--serif);
+  font: 400 clamp(36px, min(5.6vw, 10svh), 98px)/1.1 var(--serif);
   letter-spacing: -.055em;
   text-wrap: balance;
 }
@@ -165,9 +169,6 @@ main:has(.after) :is(.title p, .threads) { display: none; }
 .other { font-size: 24px; }
 
 @media (max-width: 760px) {
-  main:has(.after) .title { margin-left: 48px; }
-  main:has(.after) h1 { font-size: 23px; }
-  main:has(.after) header span { max-width: 128px; text-align: right; }
   .paths { width: 100%; }
   .paths button span { font-size: clamp(21px, 6.2vw, 34px); }
   .paths small { font-size: 12px; }
@@ -180,12 +181,24 @@ main:has(.after) :is(.title p, .threads) { display: none; }
 
 @media (prefers-reduced-motion: no-preference) {
   .fork-center, .prompt { animation: appear .4s ease-out; }
-  .paths path { animation: branch .65s ease-out; stroke-dasharray: 300; }
+  .paths path { animation: branch .72s .33s ease-out both; stroke-dasharray: 300; }
+  .paths button { animation: appear .45s .85s ease both; }
+  .fork .quiet { animation: appear .45s 1s ease both; }
+}
+
+@media (max-height: 540px) and (orientation: landscape) {
+  .fork { padding-block: 6px; }
+  .fork h2 { font-size: 36px; }
+  .fork-label { margin-bottom: 10px; }
+  .paths { margin-top: 8px; width: min(440px, 100%); }
+  .paths svg { height: 60px; }
+  .paths button { gap: 6px; }
+  .paths button span { font-size: 24px; }
 }
 
 @keyframes appear {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from { opacity: 0; visibility: hidden; }
+  to { opacity: 1; visibility: visible; }
 }
 
 @keyframes branch {

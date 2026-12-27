@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useReducer, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useReducer, useState } from 'react'
 import type { Both, PairResult, Side } from '../../../shared/types'
 import { browserAudio } from './audio'
 import { CallQuestion, Goodbye } from './Goodbye'
@@ -53,10 +53,12 @@ type PlayerProps = {
   buffers: Both<AudioBuffer>
   names?: Both<string>
   paused?: boolean
+  entry?: 'listen' | 'play' | 'goodbye'
 }
 
-export function Player({ result: source, buffers, names = defaultNames, paused = false }: PlayerProps) {
-  const [saved, setSaved] = useState(() => initialReview(source))
+export function Player({ result: source, buffers, names = defaultNames, paused = false, entry = 'listen' }: PlayerProps) {
+  const original = useMemo(() => initialReview(source), [source])
+  const [saved, setSaved] = useState(original)
   const [editing, setEditing] = useState(false)
   const result = useMemo(() => applyReview(source, saved), [source, saved])
   const missing = sides.filter(side => !result.proposal.split[side])
@@ -88,12 +90,13 @@ export function Player({ result: source, buffers, names = defaultNames, paused =
             setEditing(false)
           }} />
       )}
-      {!missing.length && <Listening result={result} buffers={buffers} names={names} paused={paused || editing} />}
+      {!missing.length && <Listening result={result} buffers={buffers} names={names} paused={paused || editing}
+        entry={saved === original ? entry : 'listen'} />}
     </>
   )
 }
 
-function Listening({ result, buffers, names, paused }: Required<PlayerProps>) {
+function Listening({ result, buffers, names, paused, entry }: Required<PlayerProps>) {
   const [captions, setCaptions] = useState(true)
   const [, refresh] = useReducer(n => n + 1, 0)
   const player = useMemo(() => new Playback(result, browserAudio(buffers), refresh), [result, buffers])
@@ -101,7 +104,11 @@ function Listening({ result, buffers, names, paused }: Required<PlayerProps>) {
   const ending = kind === 'ending'
   const count = player.links.length
 
-  useEffect(() => () => player.dispose(), [player])
+  useLayoutEffect(() => {
+    if (entry === 'goodbye' && player.stop !== null) player.seek(player.stop)
+    if (entry === 'play') player.toggle()
+    return () => player.dispose()
+  }, [player, entry])
   useEffect(() => {
     if (paused) player.pause()
   }, [paused, player])
@@ -116,7 +123,7 @@ function Listening({ result, buffers, names, paused }: Required<PlayerProps>) {
   }, [playing])
 
   if (player.stop === null) return <p role="status">Review your goodbye point before listening.</p>
-  if (atGoodbye) return <Goodbye player={player} />
+  if (atGoodbye) return <Goodbye player={player} otherSide={names.parent} />
   if (question) {
     return <CallQuestion player={player} question={question} side={side} playing={playing} error={error} />
   }
@@ -145,7 +152,7 @@ function Listening({ result, buffers, names, paused }: Required<PlayerProps>) {
       </div>
 
       <div className="controls">
-        <button className="play" autoFocus={ending} aria-label={action} title={action} onClick={() => player.toggle()}>
+        <button className="play" autoFocus={ending || entry === 'play'} aria-label={action} title={action} onClick={() => player.toggle()}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <path d={playing ? 'M6 5h4v14H6zM14 5h4v14h-4z' : 'M6 4l14 8-14 8z'} />
           </svg>

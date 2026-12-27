@@ -10,10 +10,11 @@ function focusHeading(heading: HTMLHeadingElement | null) {
   heading?.focus()
 }
 
-export function Goodbye({ player }: { player: Playback }) {
+export function Goodbye({ player, otherSide }: { player: Playback, otherSide: string }) {
   return (
     <section className="after fork" aria-labelledby="goodbye">
       <div className="fork-center">
+        <p className="fork-label">The parting point</p>
         <h2 id="goodbye" ref={focusHeading} tabIndex={-1}>
           This is where you<br />said <i>goodbye.</i>
         </h2>
@@ -28,7 +29,7 @@ export function Goodbye({ player }: { player: Playback }) {
               disabled={!player.canFollow(side)}>
               <span>{paths[side]}</span>
               <small>{player.canFollow(side)
-                ? side === 'me' ? 'Follow your journey →' : '↶ Follow their journey'
+                ? side === 'me' ? 'Follow your journey →' : '↶ ' + (otherSide === 'Their side' ? 'Follow their journey' : 'Hear ' + otherSide)
                 : 'Goodbye needs review'}</small>
             </button>
           ))}

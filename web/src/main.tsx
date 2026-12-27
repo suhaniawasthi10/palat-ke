@@ -1,15 +1,52 @@
-import { StrictMode, lazy, Suspense, useState } from 'react'
+import { StrictMode, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
+import { flushSync } from 'react-dom'
 import './style.css'
 import { Threads } from './Threads'
 import { PrivateSession } from './import/PrivateSession'
+import { Player } from './player/Player'
+import { validCut } from './player/review'
 
-const FixturePreview = import.meta.env.DEV ? lazy(() => import('./FixturePreview')) : null
+const example = import.meta.env.DEV ? (await import('./FixturePreview')).example : null
+
+type Screen = 'home' | 'create' | 'play' | 'goodbye' | 'listen'
+
+function currentScreen(): Screen {
+  const query = new URLSearchParams(location.search)
+  if (query.has('create')) return 'create'
+  if (example && (query.has('example') || query.has('review'))) {
+    return query.get('example') === 'goodbye' ? 'goodbye' : 'listen'
+  }
+  return 'home'
+}
 
 function App() {
-  const [creating, setCreating] = useState(false)
+  const [screen, setScreen] = useState(currentScreen)
   const [cleanupFailed, setCleanupFailed] = useState(false)
+  const [help, setHelp] = useState(false)
+  const dialog = useRef<HTMLDialogElement>(null)
 
+  useEffect(() => {
+    function restore() {
+      dialog.current?.close()
+      setScreen(currentScreen())
+    }
+    window.addEventListener('popstate', restore)
+    return () => window.removeEventListener('popstate', restore)
+  }, [])
+
+  function home() {
+    history.replaceState(null, '', location.pathname)
+    setScreen('home')
+  }
+
+  function start(target: 'goodbye' | 'play') {
+    history.pushState(null, '', target === 'goodbye' ? '?example=goodbye' : '?example')
+    // Keep the audio start in the click gesture, including on mobile Safari.
+    flushSync(() => setScreen(target))
+  }
+
+  const landing = screen === 'home'
   return (
     <>
       {cleanupFailed && (
@@ -18,36 +55,63 @@ function App() {
           <button onClick={() => setCleanupFailed(false)}>Dismiss</button>
         </div>
       )}
-      {creating ? (
-        <PrivateSession onExit={() => setCreating(false)} onCleanupFailure={() => setCleanupFailed(true)} />
-      ) : <Home onCreate={() => setCreating(true)} />}
+      {screen === 'create' ? (
+        <PrivateSession onExit={home} onCleanupFailure={() => setCleanupFailed(true)} />
+      ) : (
+        <main className={landing ? 'cover' : 'example'}>
+          <header>
+            <button className="brand" aria-label="Palat Ke home" onClick={home}>
+              <img src="/mark.svg" width="52" height="28" alt="" />
+              {!landing && <span>Palat <i>Ke.</i></span>}
+            </button>
+            {!landing && example && <span className="example-label">Preprocessed · {example.description}</span>}
+            <button className="how" aria-haspopup="dialog" onClick={() => {
+              setHelp(true)
+              dialog.current?.showModal()
+            }}>How it works <span aria-hidden="true">↗</span></button>
+          </header>
+          {landing || !example ? <Home start={start} /> : (
+            <Player {...example} paused={help} entry={screen === 'goodbye' ? 'goodbye' : screen === 'play' ? 'play' : 'listen'} />
+          )}
+        </main>
+      )}
+      <dialog className="guide" ref={dialog} aria-labelledby="guide-title" onClose={() => setHelp(false)}>
+        <h2 id="guide-title">How it <i>works.</i></h2>
+        <ol>
+          <li><strong>Tell it separately.</strong> Each of you records where you last saw each other and what you did next. Both of you approve your recordings before processing.</li>
+          <li><strong>Listen from both sides.</strong> When you remember the same moment, switch voices. You’ll return to exactly where you left off.</li>
+          <li><strong>Choose a path.</strong> At goodbye, keep going or turn back to hear what happened to the person who stayed. Take a question into your next call.</li>
+        </ol>
+        <form method="dialog"><button className="cream">Got it</button></form>
+      </dialog>
     </>
   )
 }
 
-function Home({ onCreate }: { onCreate: () => void }) {
+function Home({ start }: { start: (target: 'goodbye' | 'play') => void }) {
+  const stop = example && validCut(example.result.takes.me, example.result.proposal.split.me)?.stopSeconds
   return (
-    <main>
-      <div className="cover">
-        <header>
-          <img src="/mark.svg" width="52" height="28" alt="" />
-          {FixturePreview && <span>Invented test data · Test tones</span>}
-        </header>
-        <div className="title">
-          <h1>Palat <i>Ke.</i></h1>
-          <p>One goodbye. Two ways home.</p>
-          <button className="create-story" onClick={onCreate}>
-            Create your own <span aria-hidden="true">↗</span>
+    <>
+      <div className="title">
+        <h1>Palat <i>Ke.</i></h1>
+        <p>One goodbye. Two ways home.</p>
+        <div className="home-actions">
+          <button className="cream" disabled={!example} aria-describedby="example-state" onClick={() => start('play')}>
+            <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2Q2 1 3 1.5L13 6.4Q14 7 13 7.6L3 12.5Q2 13 2 12Z" fill="currentColor"/></svg>
+            Play example
           </button>
+          <a className="create-story" href="?create">Create your own <span aria-hidden="true">↗</span></a>
         </div>
-        <Threads />
+        <small id="example-state">Preprocessed · {example?.description ?? 'Example unavailable'}</small>
       </div>
-      {FixturePreview && (
-        <Suspense fallback={<p role="status">Loading preview…</p>}>
-          <FixturePreview />
-        </Suspense>
-      )}
-    </main>
+      <Threads />
+      <footer>
+        {example ? <span>{example.setting} <b>/</b> {example.people}</span> : <span>Two recordings <b>/</b> One shared memory</span>}
+        {stop != null && <button onClick={() => start('goodbye')}>
+          Jump to goodbye <time>{String(Math.floor(stop / 60)).padStart(2, '0')}:{(stop % 60).toFixed(1).padStart(4, '0')}</time> ↗
+        </button>}
+      </footer>
+    </>
   )
 }
 
