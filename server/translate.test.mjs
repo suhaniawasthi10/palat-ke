@@ -194,3 +194,57 @@ test('missing API key omits untranslated cues with a single safe warning', async
   assert.deepEqual(captions.parent, [{start: 0, end: 1.0, en: 'Bye.'}]);
   assert.equal(warnings.length, 1);
 });
+
+function makeSequentialWords(count, startAt = 0, prefix = 'word') {
+  return Array.from({length: count}, (_, i) =>
+    makeWord(i, `${prefix}${i}`, startAt + i * 0.5, startAt + i * 0.5 + 0.4),
+  );
+}
+
+test('maxWordsPerCue keeps 1-2 trailing words in the previous cue (21 and 22 words), splits at 23', () => {
+  const w21 = makeSequentialWords(21);
+  const c21 = buildCaptionCandidates({language: 'en-IN', duration: 20, words: w21}, null, [], {side: 'me'});
+  assert.deepEqual(c21.warnings, []);
+  assert.equal(c21.candidates.length, 1);
+  assert.equal(c21.candidates[0].text.split(' ').length, 21);
+
+  const w22 = makeSequentialWords(22);
+  const c22 = buildCaptionCandidates({language: 'en-IN', duration: 20, words: w22}, null, [], {side: 'me'});
+  assert.deepEqual(c22.warnings, []);
+  assert.equal(c22.candidates.length, 1);
+  assert.equal(c22.candidates[0].text.split(' ').length, 22);
+
+  const w23 = makeSequentialWords(23);
+  const c23 = buildCaptionCandidates({language: 'en-IN', duration: 20, words: w23}, null, [], {side: 'me'});
+  assert.deepEqual(c23.warnings, []);
+  assert.deepEqual(c23.candidates.map(c => c.text.split(' ').length), [20, 3]);
+});
+
+test('never merges a 1-2 word tail across a switch link or split boundary', () => {
+  const pre = makeSequentialWords(20, 0, 'pre');
+  const linkWords = [makeWord(20, 'bells', 10.5, 10.9), makeWord(21, 'rang', 11.0, 11.4)];
+  const afterLinkPre = [makeWord(22, 'we', 11.5, 11.9), makeWord(23, 'waved', 12.0, 12.4)];
+  const post = [makeWord(24, 'i', 13.0, 13.4), makeWord(25, 'walked', 13.5, 13.9)];
+  const words = [...pre, ...linkWords, ...afterLinkPre, ...post];
+
+  const take = {language: 'en-IN', duration: 15, words};
+  const cut = {
+    lastShared: words[23],
+    firstAfter: words[24],
+    stopSeconds: 12.4,
+    resumeSeconds: 13.0,
+  };
+  const links = [{ids: [20, 21], start: 10.5, end: 11.4, text: 'bells rang'}];
+
+  const {candidates, warnings} = buildCaptionCandidates(take, cut, links, {side: 'parent'});
+  assert.deepEqual(warnings, []);
+  assert.deepEqual(
+    candidates.map(c => ({phase: c.phase, count: c.text.split(' ').length, start: c.start, end: c.end})),
+    [
+      {phase: 'pre', count: 20, start: 0, end: 9.9},
+      {phase: 'link', count: 2, start: 10.5, end: 11.4},
+      {phase: 'pre', count: 2, start: 11.5, end: 12.4},
+      {phase: 'post', count: 2, start: 13.0, end: 13.9},
+    ],
+  );
+});

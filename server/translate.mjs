@@ -112,7 +112,8 @@ function splitIntoPhrases(words, maxWordsPerCue) {
       usableWord(next) &&
       next.start - word.end >= 1.15;
     const complete = !trailing && /[.!?।]["”']?$/.test(word.text);
-    const atLimit = i - first + 1 >= maxWordsPerCue;
+    const remaining = words.length - (i + 1);
+    const atLimit = i - first + 1 >= maxWordsPerCue && remaining > 2;
     if (next && !pause && !complete && !atLimit) continue;
     phrases.push(words.slice(first, i + 1));
     first = i + 1;
