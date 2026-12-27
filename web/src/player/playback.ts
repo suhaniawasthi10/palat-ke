@@ -146,6 +146,10 @@ export class Playback {
     this.changed()
   }
 
+  pause() {
+    if (this.running) this.move(this.position(), false)
+  }
+
   toggle() {
     if (this.stop === null || this.passage.kind === 'question') return
     const position = this.position()

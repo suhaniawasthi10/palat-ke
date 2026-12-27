@@ -1,6 +1,7 @@
 import { useEffect, useReducer, useRef, useState, type RefObject } from 'react'
 import type { Side } from '../../../shared/types'
 import { Threads } from '../Threads'
+import { ProcessPair } from './ProcessPair'
 import { inspectRecording, playbackError } from './recording'
 import { bothApproved, initialSession, sessionReducer } from './session'
 import './private.css'
@@ -61,9 +62,10 @@ function focusTitle(heading: HTMLHeadingElement | null) {
   heading?.focus()
 }
 
-export function PrivateSession({ onExit }: { onExit: () => void }) {
+export function PrivateSession({ onExit, onCleanupFailure }: { onExit: () => void, onCleanupFailure: () => void }) {
   const [{ screen, takes }, dispatch] = useReducer(sessionReducer, initialSession)
   const [relationship, setRelationship] = useState('')
+  const [clearing, setClearing] = useState(false)
   const clearDialog = useRef<HTMLDialogElement>(null)
   const audioRef = useRef<HTMLAudioElement>(null)
   const names = { me: 'Your side', parent: relationship.trim() ? relationship.trim() + '’s side' : 'Their side' }
@@ -136,13 +138,8 @@ export function PrivateSession({ onExit }: { onExit: () => void }) {
     }
 
     if (screen.kind === 'ready') {
-      return (
-        <div className="session-center">
-          <p className="session-label">Private session</p>
-          <h1 tabIndex={-1} ref={focusTitle}>Both sides are <i>ready.</i></h1>
-          <p>Both speakers approved their takes. This preview ends here, before either recording is sent to Sarvam.</p>
-          <button className="primary" onClick={showPair}>Back to recordings</button>
-        </div>
+      return bothApproved(takes) && (
+        <ProcessPair takes={takes} names={names} paused={clearing} onBack={showPair} onCleanupFailure={onCleanupFailure} />
       )
     }
 
@@ -187,6 +184,7 @@ export function PrivateSession({ onExit }: { onExit: () => void }) {
         {hasFiles
           ? <button onClick={() => {
               audioRef.current?.pause()
+              setClearing(true)
               clearDialog.current?.showModal()
             }}>Clear session</button>
           : <button onClick={onExit}>Back to home</button>}
@@ -197,11 +195,13 @@ export function PrivateSession({ onExit }: { onExit: () => void }) {
         <svg width="14" height="16" viewBox="0 0 16 18" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
           <rect x="2" y="7" width="12" height="9" rx="2" /><path d="M5 7V5a3 3 0 0 1 6 0v2" />
         </svg>
-        Files stay in this tab. Clearing or refreshing removes them from the session.
+        {screen.kind === 'ready'
+          ? 'Clearing this session requests deletion of the server job. Your originals stay on this device.'
+          : 'Files stay in this tab until you choose to process both recordings.'}
       </footer>
-      <dialog ref={clearDialog} aria-labelledby="clear-title">
+      <dialog ref={clearDialog} aria-labelledby="clear-title" onClose={() => setClearing(false)}>
         <h2 id="clear-title">Clear this session?</h2>
-        <p>This removes both takes and approvals from this tab. Your original files stay on your device.</p>
+        <p>This removes both takes and approvals from this tab and requests deletion of any submitted job. Your original files stay on your device.</p>
         <form method="dialog">
           <button>Cancel</button>
           <button className="primary" type="button" onClick={onExit}>Clear and exit</button>

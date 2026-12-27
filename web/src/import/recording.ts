@@ -2,6 +2,10 @@
 const sizeLimit = 64 * 1024 * 1024
 export const playbackError = 'This browser couldn’t play that recording. Try an M4A, MP3 or WAV file.'
 
+export function decodeRecording(bytes: ArrayBuffer) {
+  return new OfflineAudioContext(1, 1, 44100).decodeAudioData(bytes)
+}
+
 export async function inspectRecording(file: File, other?: File) {
   if (!file.size) return { error: 'This file is empty. Choose another recording.' }
   if (file.size >= sizeLimit) return { error: 'Choose a recording smaller than 64 MB.' }
@@ -19,8 +23,7 @@ export async function inspectRecording(file: File, other?: File) {
     }
 
     // Check actual audio instead of trusting a name or container duration.
-    const decoder = new OfflineAudioContext(1, 1, 44100)
-    const { duration } = await decoder.decodeAudioData(bytes)
+    const { duration } = await decodeRecording(bytes)
     if (!Number.isFinite(duration) || duration < 1 || duration > 120) {
       return { error: 'Choose a recording between 1 second and 2 minutes long.' }
     }

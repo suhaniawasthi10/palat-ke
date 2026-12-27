@@ -16,7 +16,7 @@ export function browserAudio(buffers: Both<AudioBuffer>): AudioOutput {
     start(side, from, until, ended, failed) {
       const audio = context ??= new AudioContext()
       const buffer = buffers[side]
-      if (until > buffer.duration + 0.001) throw new Error('Audio is shorter than the requested excerpt')
+      if (from >= buffer.duration || until > buffer.duration + 0.05) throw new Error('Audio is shorter than the requested excerpt')
 
       const source = audio.createBufferSource()
       source.buffer = buffer
@@ -24,7 +24,7 @@ export function browserAudio(buffers: Both<AudioBuffer>): AudioOutput {
       source.onended = ended
       // The audio thread enforces this limit even in a background tab.
       const started = audio.currentTime
-      source.start(started, from, until - from)
+      source.start(started, from, Math.min(until, buffer.duration) - from)
       if (audio.state !== 'running') void audio.resume().catch(failed)
 
       return {

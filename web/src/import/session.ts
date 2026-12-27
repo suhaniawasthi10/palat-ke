@@ -24,7 +24,7 @@ export const initialSession: Session = {
   screen: { kind: 'pair' },
 }
 
-export function bothApproved(takes: Session['takes']) {
+export function bothApproved(takes: Session['takes']): takes is Both<Take> {
   return takes.me?.approved === true && takes.parent?.approved === true
 }
 

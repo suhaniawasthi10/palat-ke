@@ -6,7 +6,7 @@ import { Playback } from './playback'
 import './player.css'
 import './goodbye.css'
 
-const names = { me: 'Your side', parent: 'Their side' }
+const defaultNames = { me: 'Your side', parent: 'Their side' }
 
 function clock(seconds: number) {
   const hundredths = Math.round(seconds * 100)
@@ -16,16 +16,17 @@ function clock(seconds: number) {
 
 type TrackProps = {
   side: Side
+  name: string
   active: boolean
   duration: number
   time: number
   links: Playback['links']
 }
 
-function Track({ side, active, duration, time, links }: TrackProps) {
+function Track({ side, name, active, duration, time, links }: TrackProps) {
   return (
     <div className={'track ' + side} aria-current={active}>
-      <span className="side">{names[side]}</span>
+      <span className="side" title={name}>{name}</span>
       <div className="rail" aria-hidden="true">
         {links.map(link => {
           const { start, end } = link[side]
@@ -44,9 +45,14 @@ function Track({ side, active, duration, time, links }: TrackProps) {
   )
 }
 
-type PlayerProps = { result: PairResult, buffers: Both<AudioBuffer> }
+type PlayerProps = {
+  result: PairResult
+  buffers: Both<AudioBuffer>
+  names?: Both<string>
+  paused?: boolean
+}
 
-export function Player({ result, buffers }: PlayerProps) {
+export function Player({ result, buffers, names = defaultNames, paused = false }: PlayerProps) {
   const [captions, setCaptions] = useState(true)
   const [, refresh] = useReducer(n => n + 1, 0)
   const player = useMemo(() => new Playback(result, browserAudio(buffers), refresh), [result, buffers])
@@ -55,6 +61,9 @@ export function Player({ result, buffers }: PlayerProps) {
   const count = player.links.length
 
   useEffect(() => () => player.dispose(), [player])
+  useEffect(() => {
+    if (paused) player.pause()
+  }, [paused, player])
   useEffect(() => {
     if (!playing) return
     let frame = requestAnimationFrame(update)
@@ -88,7 +97,7 @@ export function Player({ result, buffers }: PlayerProps) {
         </div>
         <div className="tracks">
           {(['me', 'parent'] as const).map(key => (
-            <Track key={key} side={key} active={side === key} duration={result.takes[key].duration}
+            <Track key={key} side={key} name={names[key]} active={side === key} duration={result.takes[key].duration}
               time={times[key]} links={ending ? [] : player.links} />
           ))}
         </div>
