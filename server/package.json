@@ -1,0 +1,19 @@
+{
+  "name": "palat-ke-server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node index.mjs",
+    "start:fixture": "FIXTURE_MODE=true node index.mjs",
+    "test": "node --test *.test.mjs"
+  },
+  "dependencies": {
+    "@fastify/cookie": "^11.0.2",
+    "@fastify/multipart": "^9.0.3",
+    "fastify": "^5.2.1"
+  }
+}
