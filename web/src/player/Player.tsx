@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useReducer, useState } from 'react
 import type { Both, PairResult, Side } from '../../../shared/types'
 import { browserAudio } from './audio'
 import { CallQuestion, Goodbye } from './Goodbye'
+import { clock, Duet } from './Duet'
 import { Playback } from './playback'
 import { ReviewDialog } from './ReviewDialog'
 import { applyReview, initialReview, sides } from './review'
@@ -10,12 +11,6 @@ import './goodbye.css'
 import './review.css'
 
 const defaultNames = { me: 'Your side', parent: 'Their side' }
-
-function clock(seconds: number) {
-  const hundredths = Math.round(seconds * 100)
-  const minutes = Math.floor(hundredths / 6000)
-  return String(minutes).padStart(2, '0') + ':' + ((hundredths % 6000) / 100).toFixed(2).padStart(5, '0')
-}
 
 type TrackProps = {
   side: Side
@@ -53,10 +48,11 @@ type PlayerProps = {
   buffers: Both<AudioBuffer>
   names?: Both<string>
   paused?: boolean
+  setting?: string
   entry?: 'listen' | 'play' | 'goodbye'
 }
 
-export function Player({ result: source, buffers, names = defaultNames, paused = false, entry = 'listen' }: PlayerProps) {
+export function Player({ result: source, buffers, names = defaultNames, paused = false, setting = '', entry = 'listen' }: PlayerProps) {
   const original = useMemo(() => initialReview(source), [source])
   const [saved, setSaved] = useState(original)
   const [editing, setEditing] = useState(false)
@@ -90,19 +86,18 @@ export function Player({ result: source, buffers, names = defaultNames, paused =
             setEditing(false)
           }} />
       )}
-      {!missing.length && <Listening result={result} buffers={buffers} names={names} paused={paused || editing}
+      {!missing.length && <Listening result={result} buffers={buffers} names={names} paused={paused || editing} setting={setting}
         entry={saved === original ? entry : 'listen'} />}
     </>
   )
 }
 
-function Listening({ result, buffers, names, paused, entry }: Required<PlayerProps>) {
+function Listening({ result, buffers, names, paused, setting, entry }: Required<PlayerProps>) {
   const [captions, setCaptions] = useState(true)
   const [, refresh] = useReducer(n => n + 1, 0)
   const player = useMemo(() => new Playback(result, browserAudio(buffers), refresh), [result, buffers])
-  const { side, times, position, bounds, playing, link, atGoodbye, caption, error, kind, question } = player.view()
+  const { side, times, position, bounds, playing, atGoodbye, caption, error, kind, question } = player.view()
   const ending = kind === 'ending'
-  const count = player.links.length
 
   useLayoutEffect(() => {
     if (entry === 'goodbye' && player.stop !== null) player.seek(player.stop)
@@ -129,15 +124,14 @@ function Listening({ result, buffers, names, paused, entry }: Required<PlayerPro
   }
 
   const action = playing ? 'Pause' : 'Play'
-  const jump = player.links.find(item => item.me.start > position) ?? player.links[0]
-  const context = ending ? 'After goodbye' : count + ' shared ' + (count === 1 ? 'moment' : 'moments')
-
   return (
-    <section className={ending ? 'player after continuation' : 'player'} aria-label="Two recordings">
-      <div className="listening">
+    <section className={ending ? 'player after continuation' : 'player shared'} aria-label="Two recordings">
+      {!ending ? (
+        <Duet player={player} result={result} buffers={buffers} names={names} captions={captions} setting={setting} />
+      ) : <div className="listening">
         <div className={'current ' + side}>
           <h2 aria-live="polite">
-            <span>{names[side]}</span> / {context}
+            <span>{names[side]}</span> / After goodbye
           </h2>
           <p className="caption" aria-live="polite">
             {captions && caption ? '“' + caption + '”' : ''}
@@ -146,10 +140,10 @@ function Listening({ result, buffers, names, paused, entry }: Required<PlayerPro
         <div className="tracks">
           {(['me', 'parent'] as const).map(key => (
             <Track key={key} side={key} name={names[key]} active={side === key} duration={result.takes[key].duration}
-              time={times[key]} links={ending ? [] : player.links} />
+              time={times[key]} links={[]} />
           ))}
         </div>
-      </div>
+      </div>}
 
       <div className="controls">
         <button className="play" autoFocus={ending || entry === 'play'} aria-label={action} title={action} onClick={() => player.toggle()}>
@@ -164,6 +158,7 @@ function Listening({ result, buffers, names, paused, entry }: Required<PlayerPro
             <path d="M4 10a8 8 0 1 1 2 8M4 4v6h6" />
           </svg>
         </button>
+        {!ending && <time>{clock(position)}</time>}
         <input type="range" aria-label={'Seek ' + names[side].toLowerCase()}
           aria-valuetext={clock(position)} value={position}
           min={bounds.start} max={bounds.end} step="0.001"
@@ -173,14 +168,8 @@ function Listening({ result, buffers, names, paused, entry }: Required<PlayerPro
           onClick={() => setCaptions(!captions)}><span>CC</span></button>
         {ending ? (
           <button className="switch" onClick={() => player.backToGoodbye()}>Back to goodbye</button>
-        ) : link ? (
-          <button className="switch" onClick={() => player.switchSide()}>
-            <span aria-hidden="true">⇄</span>{kind === 'visit' ? 'Return to your side' : 'Hear their side'}
-          </button>
-        ) : jump && (
-          <button className="switch" onClick={() => player.seek(jump.me.start)}>
-            {jump.me.start > position ? 'Next shared moment' : 'Back to shared moment'}
-          </button>
+        ) : (
+          <button className="to-goodbye" onClick={() => player.backToGoodbye()}>Goodbye ↗</button>
         )}
       </div>
       {error && <p role="alert">Playback failed. Check your audio and try again.</p>}

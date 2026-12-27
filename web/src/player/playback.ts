@@ -151,6 +151,12 @@ export class Playback {
     this.move(next, !!this.running)
   }
 
+  jump(link: Link) {
+    if (!this.links.includes(link) || (this.passage.kind !== 'shared' && this.passage.kind !== 'visit')) return
+    this.passage = { kind: 'shared' }
+    this.move(link.me.start, !!this.running)
+  }
+
   switchSide() {
     if (this.passage.kind === 'visit') return this.returnToBookmark()
     const { link, position, playing } = this.view()
@@ -178,7 +184,7 @@ export class Playback {
   }
 
   backToGoodbye() {
-    if (this.stop === null || (this.passage.kind !== 'ending' && this.passage.kind !== 'question')) return
+    if (this.stop === null) return
     this.passage = { kind: 'shared' }
     this.move(this.stop, false)
   }

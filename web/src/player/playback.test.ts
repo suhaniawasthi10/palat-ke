@@ -289,3 +289,29 @@ describe('two independent playback clocks', () => {
     expect(player.view()).toMatchObject({ error: false, playing: true })
   })
 })
+
+describe('shared moment shortcuts', () => {
+  it('jumps to the first recording’s event and cancels stale visits', () => {
+    const { player, latest, active } = setup()
+    player.switchSide()
+    const old = latest()
+    player.jump(player.links[0]!)
+    old.ended()
+    expect(player.view()).toMatchObject({ side: 'me', position: 0, playing: true })
+    expect(active()).toBe(1)
+    player.backToGoodbye()
+    expect(active()).toBe(0)
+    expect(player.view().atGoodbye).toBe(true)
+  })
+
+  it('ignores unknown landmarks and never jumps out of an ending', () => {
+    const { player } = setup()
+    player.seek(2)
+    player.jump(structuredClone(player.links[0]!))
+    expect(player.view().position).toBe(2)
+    player.backToGoodbye()
+    player.follow('parent')
+    player.jump(player.links[0]!)
+    expect(player.view()).toMatchObject({ side: 'parent', position: 6 })
+  })
+})
