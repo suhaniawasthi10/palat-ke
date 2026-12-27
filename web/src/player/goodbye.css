@@ -1,0 +1,194 @@
+main:has(.after) {
+  background: radial-gradient(ellipse at 50% 89%, #2a2021, #0a0d10 75%);
+}
+
+main:has(.after) .cover {
+  flex: none;
+  align-items: center;
+  min-height: 0;
+  height: clamp(80px, 12svh, 135px);
+  background: none;
+  padding: 0 var(--gutter);
+}
+
+main:has(.after) header { inset-block: 0; }
+main:has(.after) .title { margin-left: 62px; }
+main:has(.after) h1 { font-size: 30px; }
+main:has(.after) :is(.title p, .threads) { display: none; }
+
+.after {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 20px var(--gutter) clamp(20px, 4svh, 48px);
+}
+
+.after button {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.after button:focus-visible {
+  outline: 2px solid var(--paper);
+  outline-offset: 5px;
+}
+
+.after h2:focus { outline: none; }
+
+.fork-center, .prompt {
+  width: 100%;
+  margin: auto;
+  padding-bottom: 5svh;
+}
+
+.fork h2, .prompt h2 {
+  font: 400 clamp(36px, min(5.9vw, 10svh), 98px)/1.07 var(--serif);
+  letter-spacing: -.055em;
+  text-wrap: balance;
+}
+
+.paths {
+  margin: clamp(16px, 3svh, 36px) auto 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: min(100%, 49vw, 780px);
+}
+
+.paths svg {
+  grid-column: 1 / -1;
+  width: 52%;
+  justify-self: center;
+}
+
+.paths path {
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.paths button, .quiet, .other {
+  background: none;
+  border: none;
+  color: var(--paper);
+  min-height: 44px;
+}
+
+.paths button {
+  padding: 8px 0;
+  display: grid;
+  gap: 14px;
+  justify-items: center;
+}
+
+.paths button:disabled { opacity: .65; cursor: default; }
+.paths button span, .other {
+  font: 400 clamp(24px, 2.65vw, 42px)/1.1 var(--serif);
+  letter-spacing: -.04em;
+  color: var(--accent);
+}
+
+.paths small, .quiet, .copy, .prompt [role] {
+  font-size: 14px;
+  font-family: inherit;
+}
+.paths button:hover:enabled span, .other:hover { color: var(--paper); }
+.quiet:hover { text-decoration: underline; text-underline-offset: 5px; }
+.quiet span { margin-right: 6px; }
+
+.continuation .listening {
+  width: 100%;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.continuation .current {
+  max-width: 920px;
+  margin: auto;
+  padding-block: 20px;
+}
+
+.continuation .caption {
+  font-size: clamp(38px, 5.5vw, 84px);
+  margin-top: 24px;
+  text-wrap: balance;
+}
+
+.continuation .tracks, .continuation .controls { width: 100%; text-align: left; }
+
+.eyebrow {
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: .16em;
+  font-weight: 600;
+  font-size: 12px;
+}
+
+.prompt h2 {
+  margin: 28px auto 38px;
+  max-width: 18em;
+  font-size: clamp(34px, min(4.6vw, 8svh), 80px);
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.prompt h2 i {
+  display: block;
+  margin-bottom: .25em;
+  color: var(--accent);
+}
+
+.question-actions, .path-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px clamp(18px, 3vw, 60px);
+}
+
+.copy {
+  background: #ffe7ba;
+  color: #0b0c0e;
+  border: 0;
+  border-radius: 30px;
+  font-weight: 600;
+  padding: 0 22px;
+  min-height: 46px;
+  min-width: 148px;
+}
+
+.copy:hover { background: var(--paper); }
+.prompt [role] { margin-top: 20px; }
+.other { font-size: 24px; }
+
+@media (max-width: 760px) {
+  main:has(.after) .title { margin-left: 48px; }
+  main:has(.after) h1 { font-size: 23px; }
+  main:has(.after) header span { max-width: 128px; text-align: right; }
+  .paths { width: 100%; }
+  .paths button span { font-size: clamp(21px, 6.2vw, 34px); }
+  .paths small { font-size: 12px; }
+  .fork h2 { font-size: clamp(32px, 10.6vw, 62px); }
+  .prompt h2 { font-size: clamp(28px, 8vw, 48px); }
+  .path-actions { gap: 6px 12px; }
+  .other { width: 100%; }
+  .question-actions { gap: 10px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fork-center, .prompt { animation: appear .4s ease-out; }
+  .paths path { animation: branch .65s ease-out; stroke-dasharray: 300; }
+}
+
+@keyframes appear {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes branch {
+  from { stroke-dashoffset: 300; }
+  to { stroke-dashoffset: 0; }
+}

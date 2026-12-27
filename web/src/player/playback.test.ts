@@ -33,6 +33,122 @@ function setup(result: PairResult = story()) {
   }
 }
 
+describe('goodbye and the next call', () => {
+  it('requires a choice and plays each continuation on its own clock', () => {
+    const { player, audio, latest, active } = setup()
+    player.follow('parent')
+    expect(audio.start).not.toHaveBeenCalled()
+    player.toggle()
+    latest().ended()
+    expect(active()).toBe(0)
+    expect(player.view()).toMatchObject({ atGoodbye: true, question: null, caption: undefined })
+
+    player.follow('me')
+    expect(latest()).toMatchObject({ side: 'me', from: 4, until: 6 })
+    expect(player.view()).toMatchObject({ caption: 'I boarded.', atGoodbye: false, question: null })
+    player.switchSide()
+    expect(player.view().side).toBe('me')
+    latest().ended()
+    expect(player.view().question?.cue?.en).toBe('I boarded.')
+    player.follow('parent')
+    expect(latest()).toMatchObject({ side: 'parent', from: 6, until: 8 })
+    expect(player.view()).toMatchObject({ caption: 'I walked.', question: null })
+    latest().ended()
+    expect(player.view().question?.cue?.en).toBe('I walked.')
+    expect(active()).toBe(0)
+  })
+
+  it('keeps the ending selected across pause and resumes only the remaining audio', () => {
+    const { player, latest, advance } = setup()
+    player.seek(3.5)
+    player.follow('parent')
+    advance(0.75)
+    player.toggle()
+    advance(5)
+    expect(player.view().position).toBe(6.75)
+    player.toggle()
+    expect(latest()).toMatchObject({ from: 6.75, until: 8 })
+    latest().ended()
+    player.replayPhrase()
+    expect(latest()).toMatchObject({ side: 'parent', from: 6, until: 7.5 })
+    latest().ended()
+    expect(player.view()).toMatchObject({ kind: 'question', playing: false })
+    expect(player.view().question?.cue?.en).toBe('I walked.')
+  })
+
+  it('keeps the other choice and ignores a stale replay after changing paths', () => {
+    const { player, latest, active } = setup()
+    player.seek(3.5)
+    player.follow('me')
+    latest().ended()
+    player.replayPhrase()
+    const stale = latest()
+    player.follow('parent')
+    stale.ended()
+    expect(active()).toBe(1)
+    expect(player.view()).toMatchObject({ kind: 'ending', side: 'parent', question: null })
+    const interrupted = latest()
+    player.backToGoodbye()
+    interrupted.ended()
+    expect(active()).toBe(0)
+    expect(player.view().atGoodbye).toBe(true)
+    player.toggle()
+    expect(latest()).toMatchObject({ side: 'me', from: 0, until: 3.5 })
+  })
+
+  it('plays a valid path with zero links and blocks an unresolved continuation', () => {
+    const result = story()
+    result.proposal.links = []
+    result.proposal.split.parent = null
+    const { player, audio, latest } = setup(result)
+    player.seek(3.5)
+    expect(player.canFollow('parent')).toBe(false)
+    player.follow('parent')
+    expect(audio.start).not.toHaveBeenCalled()
+    player.follow('me')
+    expect(latest().from).toBe(4)
+  })
+
+  it('uses the neutral question after skipping part of the only cue', () => {
+    const { player, latest, active } = setup()
+    player.seek(3.5)
+    player.follow('me')
+    player.seek(4.5)
+    latest().ended()
+    expect(player.view().question).toEqual({ text: 'What else do you remember about what happened next?' })
+    player.replayPhrase()
+    expect(active()).toBe(0)
+  })
+
+  it('retains an earlier heard cue across a seek and excludes the skipped one', () => {
+    const result = story()
+    const heard = { start: 4, end: 4.8, en: 'The train left.' }
+    result.captions.me = [heard, { start: 5, end: 5.75, en: 'I sat down.' }]
+    const { player, advance, latest } = setup(result)
+    player.seek(3.5)
+    player.follow('me')
+    advance(0.9)
+    player.seek(6)
+    expect(player.view().question?.cue).toEqual(heard)
+    player.replayPhrase()
+    expect(latest()).toMatchObject({ from: 4, until: 4.8 })
+  })
+
+  it('never quotes a caption that crosses the split or extends beyond the file', () => {
+    const result = story()
+    result.captions.parent = [
+      { start: 5.8, end: 6.5, en: 'Too early.' },
+      { start: 7, end: 8.5, en: 'Too late.' },
+    ]
+    const { player, latest } = setup(result)
+    player.seek(3.5)
+    player.follow('parent')
+    expect(player.view().caption).toBeUndefined()
+    latest().ended()
+    expect(player.view().question?.cue).toBeUndefined()
+  })
+})
+
 describe('two independent playback clocks', () => {
   it('plays only the paired span and returns to the exact paused bookmark', () => {
     const { player, latest, active, advance } = setup()

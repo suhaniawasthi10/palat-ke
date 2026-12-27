@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useReducer, useState } from 'react'
 import type { Both, PairResult, Side } from '../../../shared/types'
 import { browserAudio } from './audio'
+import { CallQuestion, Goodbye } from './Goodbye'
 import { Playback } from './playback'
 import './player.css'
+import './goodbye.css'
 
 const names = { me: 'Your side', parent: 'Their side' }
 
@@ -48,8 +50,8 @@ export function Player({ result, buffers }: PlayerProps) {
   const [captions, setCaptions] = useState(true)
   const [, refresh] = useReducer(n => n + 1, 0)
   const player = useMemo(() => new Playback(result, browserAudio(buffers), refresh), [result, buffers])
-  const { side, times, position, bounds, playing, link, atGoodbye, caption, error } = player.view()
-  const visiting = side === 'parent'
+  const { side, times, position, bounds, playing, link, atGoodbye, caption, error, kind, question } = player.view()
+  const ending = kind === 'ending'
   const count = player.links.length
 
   useEffect(() => () => player.dispose(), [player])
@@ -64,31 +66,36 @@ export function Player({ result, buffers }: PlayerProps) {
   }, [playing])
 
   if (player.stop === null) return <p role="status">Review your goodbye point before listening.</p>
+  if (atGoodbye) return <Goodbye player={player} />
+  if (question) {
+    return <CallQuestion player={player} question={question} side={side} playing={playing} error={error} />
+  }
 
-  const action = playing ? 'Pause' : atGoodbye ? 'Replay' : 'Play'
+  const action = playing ? 'Pause' : 'Play'
   const jump = player.links.find(item => item.me.start > position) ?? player.links[0]
+  const context = ending ? 'After goodbye' : count + ' shared ' + (count === 1 ? 'moment' : 'moments')
 
   return (
-    <section className="player" aria-label="Two recordings">
+    <section className={ending ? 'player after continuation' : 'player'} aria-label="Two recordings">
       <div className="listening">
         <div className={'current ' + side}>
           <h2 aria-live="polite">
-            <span>{names[side]}</span> / {count} shared {count === 1 ? 'moment' : 'moments'}
+            <span>{names[side]}</span> / {context}
           </h2>
           <p className="caption" aria-live="polite">
-            {atGoodbye ? 'Goodbye.' : captions && caption ? '“' + caption + '”' : ''}
+            {captions && caption ? '“' + caption + '”' : ''}
           </p>
         </div>
         <div className="tracks">
           {(['me', 'parent'] as const).map(key => (
             <Track key={key} side={key} active={side === key} duration={result.takes[key].duration}
-              time={times[key]} links={player.links} />
+              time={times[key]} links={ending ? [] : player.links} />
           ))}
         </div>
       </div>
 
       <div className="controls">
-        <button className="play" aria-label={action} title={action} onClick={() => player.toggle()}>
+        <button className="play" autoFocus={ending} aria-label={action} title={action} onClick={() => player.toggle()}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <path d={playing ? 'M6 5h4v14H6zM14 5h4v14h-4z' : 'M6 4l14 8-14 8z'} />
           </svg>
@@ -106,9 +113,11 @@ export function Player({ result, buffers }: PlayerProps) {
           onChange={event => player.seek(event.currentTarget.valueAsNumber)} />
         <button className="captions" aria-label="English captions" aria-pressed={captions}
           title="English captions" onClick={() => setCaptions(!captions)}><span>CC</span></button>
-        {link ? (
+        {ending ? (
+          <button className="switch" onClick={() => player.backToGoodbye()}>Back to goodbye</button>
+        ) : link ? (
           <button className="switch" onClick={() => player.switchSide()}>
-            <span aria-hidden="true">⇄</span>{visiting ? 'Return to your side' : 'Hear their side'}
+            <span aria-hidden="true">⇄</span>{kind === 'visit' ? 'Return to your side' : 'Hear their side'}
           </button>
         ) : jump && (
           <button className="switch" onClick={() => player.seek(jump.me.start)}>

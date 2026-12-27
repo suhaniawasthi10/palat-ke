@@ -1,8 +1,13 @@
-import type { Both, PairResult, Side, Span, TimedTake } from '../../../shared/types'
+import type { Both, Cue, PairResult, Side, Span, TimedTake } from '../../../shared/types'
 import type { AudioOutput, Running } from './audio'
+import { followUp, heardPhrase, type Question } from './question'
 
 type Link = Both<Span>
-type Visit = { link: Link, bookmark: number, resume: boolean }
+type Passage =
+  | { kind: 'shared' }
+  | { kind: 'visit', link: Link, bookmark: number, resume: boolean }
+  | { kind: 'ending', side: Side, start: number, end: number, heardFrom: number, evidence?: Cue }
+  | { kind: 'question', side: Side, question: Question }
 
 function anchor(take: TimedTake, id: number) {
   const word = take.words[id]
@@ -31,7 +36,7 @@ function validSpan(result: PairResult, side: Side, span: Span) {
 export class Playback {
   readonly links: Link[]
   readonly stop: number | null
-  private visit: Visit | null = null
+  private passage: Passage = { kind: 'shared' }
   private running: Running | null = null
   private offset = 0
   private parentPosition = 0
@@ -50,7 +55,23 @@ export class Playback {
   }
 
   private get bounds() {
-    return this.visit?.link.parent ?? { start: 0, end: this.stop ?? 0 }
+    const passage = this.passage
+    switch (passage.kind) {
+      case 'shared': return { start: 0, end: this.stop ?? 0 }
+      case 'visit': return passage.link.parent
+      case 'ending': return { start: passage.start, end: passage.end }
+      case 'question': return passage.question.cue ?? { start: 0, end: 0 }
+    }
+  }
+
+  private get side(): Side {
+    if (this.passage.kind === 'shared') return 'me'
+    if (this.passage.kind === 'visit') return 'parent'
+    return this.passage.side
+  }
+
+  canFollow(side: Side) {
+    return splitTime(this.result, side) !== null
   }
 
   private position() {
@@ -60,18 +81,21 @@ export class Playback {
 
   view() {
     const position = this.position()
-    const side: Side = this.visit ? 'parent' : 'me'
+    const { side, passage } = this
     const bounds = this.bounds
-    const link = this.visit?.link ?? this.links.find(({ me }) => me.start <= position && position < me.end)
+    const link = passage.kind === 'visit' ? passage.link
+      : passage.kind === 'shared' ? this.links.find(({ me }) => me.start <= position && position < me.end)
+      : undefined
     const cue = this.result.captions[side].find(c =>
       c.start >= bounds.start && c.end <= bounds.end && c.start <= position && position < c.end)
     return {
-      side, position, bounds, link,
+      side, position, bounds, link, kind: passage.kind,
       playing: this.running !== null,
-      atGoodbye: !this.visit && position === this.stop,
+      atGoodbye: passage.kind === 'shared' && position === this.stop,
+      question: passage.kind === 'question' ? passage.question : null,
       times: {
-        me: this.visit?.bookmark ?? position,
-        parent: this.visit ? position : link?.parent.start ?? this.parentPosition,
+        me: passage.kind === 'visit' ? passage.bookmark : side === 'me' ? position : this.stop ?? 0,
+        parent: side === 'parent' ? position : link?.parent.start ?? this.parentPosition,
       },
       caption: cue?.en,
       error: this.error,
@@ -84,6 +108,17 @@ export class Playback {
     this.running = null
   }
 
+  private finish() {
+    const passage = this.passage
+    if (passage.kind === 'visit') return this.returnToBookmark()
+    if (passage.kind === 'ending') {
+      const { side, heardFrom, end } = passage
+      const cue = heardPhrase(this.result.captions[side], heardFrom, end) ?? passage.evidence
+      this.passage = { kind: 'question', side, question: followUp(side, cue) }
+    }
+    this.move(this.bounds.end, false)
+  }
+
   // Replace the previous source synchronously. Already queued callbacks from that
   // source must never advance a newer visit, seek or session.
   private move(position: number, play: boolean) {
@@ -93,9 +128,7 @@ export class Playback {
     if (play && position < this.bounds.end) {
       const revision = this.revision
       const ended = () => {
-        if (revision !== this.revision) return
-        if (this.visit) this.returnToBookmark()
-        else this.move(this.bounds.end, false)
+        if (revision === this.revision) this.finish()
       }
       const failed = () => {
         if (revision !== this.revision) return
@@ -104,8 +137,7 @@ export class Playback {
         this.changed()
       }
       try {
-        const side = this.visit ? 'parent' : 'me'
-        this.running = this.audio.start(side, position, this.bounds.end, ended, failed)
+        this.running = this.audio.start(this.side, position, this.bounds.end, ended, failed)
       } catch {
         failed()
         return
@@ -115,10 +147,10 @@ export class Playback {
   }
 
   toggle() {
-    if (this.stop === null) return
+    if (this.stop === null || this.passage.kind === 'question') return
     const position = this.position()
     if (position >= this.bounds.end) {
-      if (this.visit) this.returnToBookmark()
+      if (this.passage.kind !== 'shared') this.finish()
       else this.move(0, true)
     } else {
       this.move(position, !this.running)
@@ -126,32 +158,55 @@ export class Playback {
   }
 
   seek(position: number) {
-    if (!Number.isFinite(position) || this.stop === null) return
+    if (!Number.isFinite(position) || this.stop === null || this.passage.kind === 'question') return
     const { start, end } = this.bounds
-    if (this.visit && position >= end) {
-      this.returnToBookmark()
-      return
+    const next = Math.max(start, Math.min(end, position))
+    const passage = this.passage
+    if (passage.kind === 'ending') {
+      // A seek breaks continuous listening. Only remember fully played cues.
+      const heard = heardPhrase(this.result.captions[passage.side], passage.heardFrom, this.position())
+      if (heard) passage.evidence = heard
+      passage.heardFrom = next
     }
-    this.move(Math.max(start, Math.min(end, position)), !!this.running)
+    if (next === end && passage.kind !== 'shared') return this.finish()
+    this.move(next, !!this.running)
   }
 
   switchSide() {
-    if (this.visit) {
-      this.returnToBookmark()
-      return
-    }
+    if (this.passage.kind === 'visit') return this.returnToBookmark()
     const { link, position, playing } = this.view()
     if (!link) return
-    this.visit = { link, bookmark: position, resume: playing }
+    this.passage = { kind: 'visit', link, bookmark: position, resume: playing }
     this.move(link.parent.start, true)
   }
 
   private returnToBookmark() {
-    const visit = this.visit
-    if (!visit) return
+    const visit = this.passage
+    if (visit.kind !== 'visit') return
     this.parentPosition = this.position()
-    this.visit = null
+    this.passage = { kind: 'shared' }
     this.move(visit.bookmark, visit.resume && !!this.running)
+  }
+
+  follow(side: Side) {
+    if (!this.view().atGoodbye && this.passage.kind !== 'question') return
+    const cut = this.result.proposal.split[side]
+    if (!cut || !this.canFollow(side)) return
+    const start = cut.resumeSeconds
+    const end = this.result.takes[side].duration
+    this.passage = { kind: 'ending', side, start, end, heardFrom: start }
+    this.move(start, true)
+  }
+
+  backToGoodbye() {
+    if (this.stop === null || (this.passage.kind !== 'ending' && this.passage.kind !== 'question')) return
+    this.passage = { kind: 'shared' }
+    this.move(this.stop, false)
+  }
+
+  replayPhrase() {
+    if (this.passage.kind !== 'question' || !this.passage.question.cue) return
+    this.move(this.bounds.start, !this.running)
   }
 
   dispose() {
