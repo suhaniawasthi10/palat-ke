@@ -18,6 +18,12 @@ function testTone(duration: number, frequency: number) {
 }
 
 const job = parseJob(fixture)
+// Exercise manual recovery without submitting files or consuming a live job.
+if (job?.state === 'ready' && new URLSearchParams(location.search).get('review') === 'missing') {
+  job.result.proposal.split.parent = null
+  job.result.proposal.links = []
+  job.result.captions.parent = []
+}
 const buffers = job?.state === 'ready' ? {
   me: testTone(job.result.takes.me.duration, 260),
   parent: testTone(job.result.takes.parent.duration, 590),

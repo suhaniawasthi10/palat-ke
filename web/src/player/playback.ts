@@ -1,4 +1,5 @@
-import type { Both, Cue, PairResult, Side, Span, TimedTake } from '../../../shared/types'
+import type { Both, Cue, PairResult, Side, Span } from '../../../shared/types'
+import { validCut, validLinks } from './review'
 import type { AudioOutput, Running } from './audio'
 import { followUp, heardPhrase, type Question } from './question'
 
@@ -8,30 +9,6 @@ type Passage =
   | { kind: 'visit', link: Link, bookmark: number, resume: boolean }
   | { kind: 'ending', side: Side, start: number, end: number, heardFrom: number, evidence?: Cue }
   | { kind: 'question', side: Side, question: Question }
-
-function anchor(take: TimedTake, id: number) {
-  const word = take.words[id]
-  if (!word || word.id !== id || word.usable === false || word.start === null || word.end === null ||
-      word.end <= word.start || word.end > take.duration + 0.001) return null
-  return word
-}
-
-function splitTime(result: PairResult, side: Side) {
-  const cut = result.proposal.split[side]
-  const take = result.takes[side]
-  if (!cut || cut.lastShared.id >= cut.firstAfter.id || cut.resumeSeconds < cut.stopSeconds ||
-      anchor(take, cut.lastShared.id)?.end !== cut.stopSeconds ||
-      anchor(take, cut.firstAfter.id)?.start !== cut.resumeSeconds) return null
-  return cut.stopSeconds
-}
-
-function validSpan(result: PairResult, side: Side, span: Span) {
-  const stop = splitTime(result, side)
-  if (stop === null || span.start < 0 || span.start >= span.end || span.end > stop) return false
-  const [first, last] = span.ids
-  const take = result.takes[side]
-  return first <= last && anchor(take, first)?.start === span.start && anchor(take, last)?.end === span.end
-}
 
 export class Playback {
   readonly links: Link[]
@@ -48,10 +25,8 @@ export class Playback {
     private readonly audio: AudioOutput,
     private readonly changed: () => void,
   ) {
-    this.stop = splitTime(result, 'me')
-    this.links = result.proposal.links
-      .filter(link => validSpan(result, 'me', link.me) && validSpan(result, 'parent', link.parent))
-      .sort((a, b) => a.me.start - b.me.start)
+    this.stop = validCut(result.takes.me, result.proposal.split.me)?.stopSeconds ?? null
+    this.links = validLinks(result)
   }
 
   private get bounds() {
@@ -71,7 +46,7 @@ export class Playback {
   }
 
   canFollow(side: Side) {
-    return splitTime(this.result, side) !== null
+    return validCut(this.result.takes[side], this.result.proposal.split[side]) !== null
   }
 
   private position() {

@@ -3,8 +3,11 @@ import type { Both, PairResult, Side } from '../../../shared/types'
 import { browserAudio } from './audio'
 import { CallQuestion, Goodbye } from './Goodbye'
 import { Playback } from './playback'
+import { ReviewDialog } from './ReviewDialog'
+import { applyReview, initialReview, sides } from './review'
 import './player.css'
 import './goodbye.css'
+import './review.css'
 
 const defaultNames = { me: 'Your side', parent: 'Their side' }
 
@@ -52,7 +55,45 @@ type PlayerProps = {
   paused?: boolean
 }
 
-export function Player({ result, buffers, names = defaultNames, paused = false }: PlayerProps) {
+export function Player({ result: source, buffers, names = defaultNames, paused = false }: PlayerProps) {
+  const [saved, setSaved] = useState(() => initialReview(source))
+  const [editing, setEditing] = useState(false)
+  const result = useMemo(() => applyReview(source, saved), [source, saved])
+  const missing = sides.filter(side => !result.proposal.split[side])
+  const notices: string[] = []
+  if (missing.length) {
+    for (const side of missing) notices.push(names[side] + ' needs a goodbye point.')
+  } else {
+    if (!result.proposal.links.length) notices.push('No shared moments. Both endings are available.')
+    for (const side of sides) {
+      if (!result.captions[side].length) notices.push(names[side] + ' has no English captions.')
+      else if (result.captions[side].length < source.captions[side].length) {
+        notices.push(names[side] + ' has some hidden captions.')
+      }
+    }
+  }
+  return (
+    <>
+      <div className="review-bar">
+        <p role="status">{notices.join(' ')}</p>
+        <button onClick={() => setEditing(true)} aria-haspopup="dialog">
+          {missing.length ? 'Set goodbye points' : 'Review moments'}
+        </button>
+      </div>
+      {editing && (
+        <ReviewDialog source={source} saved={saved} buffers={buffers} names={names}
+          onCancel={() => setEditing(false)}
+          onApply={draft => {
+            setSaved(draft)
+            setEditing(false)
+          }} />
+      )}
+      {!missing.length && <Listening result={result} buffers={buffers} names={names} paused={paused || editing} />}
+    </>
+  )
+}
+
+function Listening({ result, buffers, names, paused }: Required<PlayerProps>) {
   const [captions, setCaptions] = useState(true)
   const [, refresh] = useReducer(n => n + 1, 0)
   const player = useMemo(() => new Playback(result, browserAudio(buffers), refresh), [result, buffers])
@@ -118,10 +159,11 @@ export function Player({ result, buffers, names = defaultNames, paused = false }
         </button>
         <input type="range" aria-label={'Seek ' + names[side].toLowerCase()}
           aria-valuetext={clock(position)} value={position}
-          min={bounds.start} max={bounds.end} step="0.01"
+          min={bounds.start} max={bounds.end} step="0.001"
           onChange={event => player.seek(event.currentTarget.valueAsNumber)} />
-        <button className="captions" aria-label="English captions" aria-pressed={captions}
-          title="English captions" onClick={() => setCaptions(!captions)}><span>CC</span></button>
+        <button className="captions" aria-label="English captions" aria-pressed={captions && !!result.captions[side].length}
+          disabled={!result.captions[side].length} title={result.captions[side].length ? 'English captions' : 'No English captions'}
+          onClick={() => setCaptions(!captions)}><span>CC</span></button>
         {ending ? (
           <button className="switch" onClick={() => player.backToGoodbye()}>Back to goodbye</button>
         ) : link ? (
