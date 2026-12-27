@@ -1,0 +1,39 @@
+# Dependencies
+node_modules/
+
+# Environment and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Private recordings and derived data
+private/
+recordings/
+transcripts/
+*.words.json
+*.proposal.json
+*.wav
+*.mp3
+*.m4a
+*.webm
+*.ogg
+*.aac
+*.opus
+*.mp4
+
+# Build and test outputs
+dist/
+coverage/
+.vite/
+*.log
+
+# Local system files
+.DS_Store
+.idea/
+
+# Internal planning and design references
+build.md
+plan.md
+reference/
