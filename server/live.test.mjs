@@ -3,6 +3,30 @@ import assert from 'node:assert/strict';
 import {setTimeout as sleep} from 'node:timers/promises';
 import {BYTES_PER_SECOND, buildWav} from './audio.mjs';
 import {buildApp} from './server.mjs';
+import {createJobStore, resolveLiveJobLimit} from './jobs.mjs';
+
+test('local development can process more than ten pairs while retaining active session limits', t => {
+  const maxLiveJobs = resolveLiveJobLimit({host: '127.0.0.1', nodeEnv: 'development'});
+  assert.equal(maxLiveJobs, Infinity);
+  const store = createJobStore({maxLiveJobs, maxPerSession: 1});
+  t.after(() => store.clear());
+  const job = {sessionId: 'local', isLive: true};
+  for (let i = 0; i < 12; i++) {
+    const {id} = store.create(job);
+    assert.throws(() => store.create(job), {code: 'SESSION_LIMIT'});
+    assert.equal(store.removeOwned(id, job.sessionId), true);
+  }
+  assert.equal(store.liveJobsStarted(), 12);
+});
+
+test('production, public listeners and explicit live job limits stay capped', () => {
+  const local = {host: '127.0.0.1', nodeEnv: 'development'};
+  assert.equal(resolveLiveJobLimit({...local, nodeEnv: 'production'}), 10);
+  assert.equal(resolveLiveJobLimit({...local, host: '0.0.0.0'}), 10);
+  assert.equal(resolveLiveJobLimit({...local, configured: '0'}), 0);
+  assert.equal(resolveLiveJobLimit({...local, configured: '3'}), 3);
+  assert.equal(resolveLiveJobLimit({...local, configured: 'invalid'}), 10);
+});
 
 function makeMultipart(parts, boundary = '----palatLiveBoundary') {
   const chunks = [];

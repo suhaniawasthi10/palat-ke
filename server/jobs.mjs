@@ -10,6 +10,14 @@ export const DEFAULT_MAX_JOBS_GLOBAL = 50;
 export const DEFAULT_MAX_LIVE_JOBS = 10;
 export const DEFAULT_FIXTURE_STEP_MS = 750;
 
+export function resolveLiveJobLimit({host, nodeEnv, configured}) {
+  const loopback = host === '127.0.0.1' || host === '::1' || host === 'localhost';
+  if (configured === undefined && nodeEnv === 'development' && loopback) return Infinity;
+  if (!/^\d+$/.test(configured ?? '')) return DEFAULT_MAX_LIVE_JOBS;
+  const limit = Number(configured);
+  return Number.isSafeInteger(limit) ? limit : DEFAULT_MAX_LIVE_JOBS;
+}
+
 export function loadFixtureResult() {
   const raw = readFileSync(new URL('../shared/fixture.json', import.meta.url), 'utf8');
   const parsed = JSON.parse(raw);
