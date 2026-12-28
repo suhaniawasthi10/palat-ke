@@ -12,6 +12,8 @@ const metadata = z.strictObject({
   people: label,
   otherSide: label,
   goodbye: label,
+  narration: label.optional(),
+  momentLabels: z.array(label).max(3).optional(),
   question: z.string().trim().min(1).max(200),
   audio: z.strictObject({
     me: z.string().regex(/^me\.(wav|mp3|m4a|ogg|webm|flac)$/),
@@ -27,6 +29,7 @@ export type Example = {
   people: string
   description: string
   names?: Both<string>
+  momentNames?: ReadonlyMap<number, string>
   goodbye?: string
   question?: Question
 }
@@ -49,7 +52,12 @@ export function parseRelease(input: unknown) {
   }
   const cue = heardPhrase(result.captions.parent, split.parent.resumeSeconds, result.takes.parent.duration)
   if (!cue) return null
-  return { ...data.data, result, question: { text: data.data.question, cue } }
+  // Key by the original word so rejecting a match can't shift another label onto it.
+  const labels = data.data.momentLabels
+  if (labels && labels.length !== links.length) return null
+  const momentNames = new Map(job.result.proposal.links.map((link, i) =>
+    [link.me.ids[0], labels?.[i] ?? link.me.text]))
+  return { ...data.data, result, momentNames, question: { text: data.data.question, cue } }
 }
 
 export async function loadRelease(): Promise<Example | null> {
@@ -73,7 +81,7 @@ export async function loadRelease(): Promise<Example | null> {
     const buffers = { me, parent }
     if (sides.some(side => Math.abs(buffers[side].duration - result.takes[side].duration) > .05)) return null
     return { result, buffers, setting, people, names: { me: 'Your side', parent: otherSide },
-      goodbye, question, description: 'Recorded example' }
+      goodbye, question, momentNames: release.momentNames, description: release.narration ?? 'Recorded example' }
   } catch {
     return null
   }

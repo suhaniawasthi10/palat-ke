@@ -50,12 +50,13 @@ type PlayerProps = {
   names?: Both<string>
   paused?: boolean
   setting?: string
+  momentNames?: ReadonlyMap<number, string>
   goodbye?: string
   question?: Question
   entry?: 'listen' | 'play' | 'goodbye'
 }
 
-export function Player({ result: source, buffers, names = defaultNames, paused = false,
+export function Player({ result: source, buffers, names = defaultNames, paused = false, momentNames,
   setting = '', goodbye = 'The parting point', question, entry = 'listen' }: PlayerProps) {
   const original = useMemo(() => initialReview(source), [source])
   const [saved, setSaved] = useState(original)
@@ -91,14 +92,14 @@ export function Player({ result: source, buffers, names = defaultNames, paused =
           }} />
       )}
       {!missing.length && <Listening result={result} buffers={buffers} names={names} paused={paused || editing} setting={setting}
-        goodbye={goodbye} question={saved === original ? question : undefined}
+        goodbye={goodbye} momentNames={momentNames} question={saved === original ? question : undefined}
         entry={saved === original ? entry : 'listen'} />}
     </>
   )
 }
 
-function Listening({ result, buffers, names, paused, setting, entry, goodbye, question: prompt }:
-  Required<Omit<PlayerProps, 'question'>> & Pick<PlayerProps, 'question'>) {
+function Listening({ result, buffers, names, paused, setting, entry, goodbye, question: prompt, momentNames }:
+  PlayerProps & Required<Pick<PlayerProps, 'names' | 'entry' | 'setting' | 'goodbye'>>) {
   const [captions, setCaptions] = useState(true)
   const [, refresh] = useReducer(n => n + 1, 0)
   const player = useMemo(() => new Playback(result, browserAudio(buffers), refresh, prompt), [result, buffers, prompt])
@@ -133,7 +134,8 @@ function Listening({ result, buffers, names, paused, setting, entry, goodbye, qu
   return (
     <section className={ending ? 'player after continuation' : 'player shared'} aria-label="Two recordings">
       {!ending ? (
-        <Duet player={player} result={result} buffers={buffers} names={names} captions={captions} setting={setting} />
+        <Duet player={player} result={result} buffers={buffers} names={names} captions={captions}
+          setting={setting} momentNames={momentNames} />
       ) : <div className="listening">
         <div className={'current ' + side}>
           <h2 aria-live="polite">

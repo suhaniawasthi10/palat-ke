@@ -13,6 +13,7 @@ type Props = {
   names: Both<string>
   captions: boolean
   setting?: string
+  momentNames?: ReadonlyMap<number, string>
 }
 
 export function clock(seconds: number) {
@@ -21,7 +22,7 @@ export function clock(seconds: number) {
     ((hundredths % 6000) / 100).toFixed(2).padStart(5, '0')
 }
 
-export function Duet({ player, result, buffers, names, captions, setting }: Props) {
+export function Duet({ player, result, buffers, names, captions, setting, momentNames }: Props) {
   const { position, side, times, link, caption } = player.view()
   const [drag, setDrag] = useState<{ at: number, gesture: string }>()
   const pointer = useRef<{ id: number, x: number, y: number, gesture: string } | null>(null)
@@ -29,7 +30,8 @@ export function Duet({ player, result, buffers, names, captions, setting }: Prop
   const home = side === 'me' ? .63 : .37
   const divider = drag?.gesture === gesture ? drag.at : home
   const next = player.links.find(item => item.me.start > position) ?? player.links[0]
-  const action = side === 'me' ? 'Hear their side' : 'Return to your side'
+  const other = names.parent === 'Their side' ? 'their side' : names.parent
+  const action = side === 'me' ? 'Hear ' + other : 'Return to your side'
 
   function cancel() {
     pointer.current = null
@@ -96,7 +98,7 @@ export function Duet({ player, result, buffers, names, captions, setting }: Prop
           <button key={moment.me.start} aria-current={moment === link}
             title={moment.me.text + ' · ' + clock(moment.me.start) + ' / ' + clock(moment.parent.start)}
             onClick={() => player.jump(moment)}>
-            <span>{moment.me.text || 'Moment ' + (index + 1)}</span>
+            <span>{momentNames?.get(moment.me.ids[0]) || moment.me.text || 'Moment ' + (index + 1)}</span>
           </button>
         ))}
       </div>

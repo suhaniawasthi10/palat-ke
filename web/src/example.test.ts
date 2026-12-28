@@ -19,6 +19,14 @@ function manifest() {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('preprocessed example', () => {
+  it('attaches reviewed labels to their source words and rejects mismatched label counts', () => {
+    const data = { ...manifest(), momentLabels: ['Bells'], narration: 'One narrator' }
+    const release = parseRelease(data)!
+    expect(release.momentNames.get(release.result.proposal.links[0]!.me.ids[0])).toBe('Bells')
+    expect(parseRelease({ ...data, momentLabels: [] })).toBeNull()
+    expect(parseRelease({ ...data, momentLabels: ['One', 'Two'] })).toBeNull()
+  })
+
   it('requires explicit publication, exactly two named local files and a reviewed story', () => {
     const data = manifest()
     expect(parseRelease(data)?.result).toEqual(fixture.result)
