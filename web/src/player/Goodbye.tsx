@@ -10,7 +10,12 @@ function focusHeading(heading: HTMLHeadingElement | null) {
   heading?.focus()
 }
 
-export function Goodbye({ player, otherSide, label }: { player: Playback, otherSide: string, label: string }) {
+export function Goodbye({ player, otherSide, label, onChoose }: {
+  player: Playback
+  otherSide: string
+  label: string
+  onChoose: (side: Side) => void
+}) {
   return (
     <section className="after fork" aria-labelledby="goodbye">
       <div className="fork-center">
@@ -25,7 +30,7 @@ export function Goodbye({ player, otherSide, label }: { player: Playback, otherS
             <circle cx="160" cy="6" r="5" fill="var(--paper)" />
           </svg>
           {(['me', 'parent'] as const).map(side => (
-            <button key={side} className={side} onClick={() => player.follow(side)}
+            <button key={side} className={side} onClick={() => onChoose(side)}
               disabled={!player.canFollow(side)}>
               <span>{paths[side]}</span>
               <small>{player.canFollow(side)
@@ -48,9 +53,10 @@ type QuestionProps = {
   question: Question
   playing: boolean
   error: boolean
+  onChoose: (side: Side) => void
 }
 
-export function CallQuestion({ player, side, question, playing, error }: QuestionProps) {
+export function CallQuestion({ player, side, question, playing, error, onChoose }: QuestionProps) {
   const [copy, setCopy] = useState<'idle' | 'copied' | 'manual'>('idle')
   const other = side === 'me' ? 'parent' : 'me'
   const quote = question.cue && '“' + question.cue.en.trim() + '”'
@@ -89,7 +95,7 @@ export function CallQuestion({ player, side, question, playing, error }: Questio
         <button className="quiet" onClick={() => player.follow(side)}>Replay this path</button>
         <button className="quiet" onClick={() => player.backToGoodbye()}>Back to goodbye</button>
         {player.canFollow(other) && (
-          <button className={'other ' + other} onClick={() => player.follow(other)}>{paths[other]} →</button>
+          <button className={'other ' + other} onClick={() => onChoose(other)}>{paths[other]} →</button>
         )}
       </div>
     </section>

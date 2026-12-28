@@ -1,7 +1,9 @@
-import { useEffect, useLayoutEffect, useMemo, useReducer, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react'
 import type { Both, PairResult, Side } from '../../../shared/types'
 import { browserAudio } from './audio'
 import { CallQuestion, Goodbye } from './Goodbye'
+import { GuessScreen } from './BlindSpot.tsx'
+import { needsGuess, type Guess } from './blindSpot.ts'
 import { clock, Duet } from './Duet'
 import { Playback } from './playback'
 import type { Question } from './question'
@@ -10,6 +12,7 @@ import { applyReview, initialReview, sides } from './review'
 import './player.css'
 import './goodbye.css'
 import './review.css'
+import './blindspot.css'
 
 const defaultNames = { me: 'Your side', parent: 'Their side' }
 
@@ -101,6 +104,9 @@ export function Player({ result: source, buffers, names = defaultNames, paused =
 function Listening({ result, buffers, names, paused, setting, entry, goodbye, question: prompt, momentNames }:
   PlayerProps & Required<Pick<PlayerProps, 'names' | 'entry' | 'setting' | 'goodbye'>>) {
   const [captions, setCaptions] = useState(true)
+  const [guess, setGuess] = useState<Guess | null>(null)
+  const [asking, setAsking] = useState(false)
+  const pendingRevokes = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map())
   const [, refresh] = useReducer(n => n + 1, 0)
   const player = useMemo(() => new Playback(result, browserAudio(buffers), refresh, prompt), [result, buffers, prompt])
   const { side, times, position, bounds, playing, atGoodbye, caption, error, kind, question } = player.view()
@@ -115,6 +121,23 @@ function Listening({ result, buffers, names, paused, setting, entry, goodbye, qu
     if (paused) player.pause()
   }, [paused, player])
   useEffect(() => {
+    if (guess?.kind !== 'voice') return
+    const url = guess.url
+    const revokes = pendingRevokes.current
+    const pending = revokes.get(url)
+    if (pending !== undefined) {
+      clearTimeout(pending)
+      revokes.delete(url)
+    }
+    return () => {
+      const timer = setTimeout(() => {
+        revokes.delete(url)
+        URL.revokeObjectURL(url)
+      }, 0)
+      revokes.set(url, timer)
+    }
+  }, [guess])
+  useEffect(() => {
     if (!playing) return
     let frame = requestAnimationFrame(update)
     function update() {
@@ -124,10 +147,39 @@ function Listening({ result, buffers, names, paused, setting, entry, goodbye, qu
     return () => cancelAnimationFrame(frame)
   }, [playing])
 
+  function choose(nextSide: Side) {
+    if (needsGuess(nextSide, guess) && player.canFollow(nextSide)) {
+      player.pause()
+      setAsking(true)
+      return
+    }
+    player.follow(nextSide)
+  }
+
+  function submitGuess(nextGuess: Guess) {
+    setGuess(nextGuess)
+    setAsking(false)
+    player.follow('parent')
+  }
+
   if (player.stop === null) return <p role="status">Review your goodbye point before listening.</p>
-  if (atGoodbye) return <Goodbye player={player} otherSide={names.parent} label={goodbye} />
+  if (asking) {
+    return (
+      <GuessScreen
+        otherSide={names.parent}
+        paused={Boolean(paused)}
+        onSubmit={submitGuess}
+        onSkip={() => submitGuess({ kind: 'skipped' })}
+        onBack={() => {
+          setAsking(false)
+          player.backToGoodbye()
+        }}
+      />
+    )
+  }
+  if (atGoodbye) return <Goodbye player={player} otherSide={names.parent} label={goodbye} onChoose={choose} />
   if (question) {
-    return <CallQuestion player={player} question={question} side={side} playing={playing} error={error} />
+    return <CallQuestion player={player} question={question} side={side} playing={playing} error={error} onChoose={choose} />
   }
 
   const action = playing ? 'Pause' : 'Play'

@@ -1,0 +1,97 @@
+.guess-card {
+  max-width: 680px;
+}
+
+.guess-card h2 {
+  font-size: clamp(28px, min(4.2vw, 6.2svh), 58px);
+  margin: 20px auto 26px;
+}
+
+.guess-input {
+  display: grid;
+  gap: 10px;
+  text-align: left;
+  margin: 0 auto;
+  width: min(100%, 540px);
+}
+
+.guess-input label {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: #e9d6b4;
+}
+
+.guess-input textarea {
+  width: 100%;
+  resize: vertical;
+  min-height: 96px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid #fff8eb38;
+  background: #0d1115cc;
+  color: var(--paper);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.guess-input textarea:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+  border-color: transparent;
+}
+
+.guess-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.guess-count {
+  font-size: 13px;
+  color: #e9d6b4aa;
+  font-variant-numeric: tabular-nums;
+}
+
+.guess-voice {
+  justify-items: center;
+  text-align: center;
+  gap: 14px;
+  padding: 18px;
+  border-radius: 14px;
+  border: 1px solid #fff8eb26;
+  background: #0d1115aa;
+}
+
+.guess-voice audio {
+  width: 100%;
+  max-width: 420px;
+}
+
+.guess-error {
+  margin-top: 14px;
+  color: var(--orange);
+  font-size: 14px;
+}
+
+.guess-actions {
+  margin-top: 24px;
+}
+
+.guess-actions .copy:disabled {
+  opacity: .45;
+  cursor: default;
+}
+
+.guess-actions .copy:disabled:hover {
+  background: #ffe7ba;
+}
+
+.guess-privacy {
+  margin-top: 18px;
+  font-size: 13px;
+  color: #fff8eb99;
+}
