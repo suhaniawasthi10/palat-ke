@@ -141,6 +141,7 @@
 
 .review, .session-center { width: min(100%, 540px); text-align: center; }
 .review h1, .session-center h1 { max-width: none; overflow-wrap: anywhere; }
+.session-center h1 { font-size: clamp(34px, min(4.4vw, 7svh), 60px); }
 .review .session-label { color: var(--accent); }
 .review [role="alert"] { color: #ffb798; }
 .file-name { overflow-wrap: anywhere; margin-bottom: 15px; }
@@ -237,7 +238,7 @@
   .private-session header button { font-size: 14px; }
   .brand { font-size: 23px; }
   .brand img { width: 40px; margin-right: 8px; vertical-align: -6px; }
-  .session-body { padding-block: 32px; }
+  .session-body { padding-block: 24px; }
   .pair-layout { max-width: 510px; grid-template-columns: minmax(0, 1fr); gap: 32px; }
   .private-session h1 { font-size: clamp(32px, 9vw, 48px); margin-block: 14px; }
   .invitation p:last-child { font-size: 15px; }

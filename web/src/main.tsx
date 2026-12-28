@@ -57,6 +57,11 @@ function App() {
     flushSync(() => setScreen(target))
   }
 
+  function retryExample() {
+    released = undefined
+    setExample(undefined)
+  }
+
   const landing = screen === 'home' || !example
   return (
     <>
@@ -81,7 +86,7 @@ function App() {
               dialog.current?.showModal()
             }}>How it works <span aria-hidden="true">↗</span></button>
           </header>
-          {landing || !example ? <Home start={start} example={example} /> : (
+          {landing || !example ? <Home start={start} example={example} retry={retryExample} /> : (
             <Player {...example} paused={help} entry={screen === 'goodbye' ? 'goodbye' : screen === 'play' ? 'play' : 'listen'} />
           )}
         </main>
@@ -99,25 +104,30 @@ function App() {
   )
 }
 
-function Home({ start, example }: {
+function Home({ start, example, retry }: {
   start: (target: 'goodbye' | 'play') => void
   example: Example | null | undefined
+  retry: () => void
 }) {
   const stop = example && validCut(example.result.takes.me, example.result.proposal.split.me)?.stopSeconds
+  const failed = __HAS_EXAMPLE__ && example === null
   return (
     <>
       <div className="title">
         <h1>Palat <i>Ke.</i></h1>
         <p>One goodbye. Two ways home.</p>
         <div className="home-actions">
-          <button className="cream" disabled={!example} aria-describedby="example-state" onClick={() => start('play')}>
+          <button className="cream" disabled={!example && !failed} aria-describedby="example-state"
+            aria-busy={example === undefined} onClick={failed ? retry : () => start('play')}>
             <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2Q2 1 3 1.5L13 6.4Q14 7 13 7.6L3 12.5Q2 13 2 12Z" fill="currentColor"/></svg>
-            Play example
+            {failed ? 'Try again' : 'Play example'}
           </button>
           <a className="create-story" href="?create">Create your own <span aria-hidden="true">↗</span></a>
         </div>
         <small id="example-state" role="status">
-          Preprocessed · {example === undefined ? 'Loading example…' : example?.description ?? 'Example unavailable'}
+          {failed ? 'Couldn’t load the example. Check your connection.' :
+            example ? 'Preprocessed · ' + example.description :
+            example === undefined ? 'Loading example…' : 'Example unavailable'}
         </small>
       </div>
       <Threads />

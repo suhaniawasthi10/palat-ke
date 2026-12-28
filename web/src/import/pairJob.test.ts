@@ -117,6 +117,17 @@ describe('private processing', () => {
     expect(JSON.stringify(latest())).not.toContain('private response')
   })
 
+  it('explains the server cap without suggesting another paid submission', async () => {
+    const { job, latest } = setup()
+    request.mockResolvedValueOnce(Response.json({
+      state: 'failed', code: 'LIVE_JOB_LIMIT', message: 'Limit reached.', retryable: false,
+    }, { status: 429 }))
+    await job.start()
+    await tick()
+    expect(latest()).toMatchObject({ kind: 'error', retry: null, message: expect.stringContaining('still in this tab') })
+    expect(request).toHaveBeenCalledTimes(1)
+  })
+
   it('treats an invalid job ID as unconfirmed and never fetches an untrusted URL', async () => {
     const { job, latest } = setup()
     request.mockResolvedValueOnce(Response.json({ id: '../other' }, { status: 202 }))

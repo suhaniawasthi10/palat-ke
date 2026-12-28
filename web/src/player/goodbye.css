@@ -2,10 +2,6 @@ main:has(.after) {
   background: radial-gradient(ellipse at 50% 89%, #2a2021, #0a0d10 75%);
 }
 
-main:has(.fork) .review-bar,
-.private-session:has(.fork) :is(.threads, footer, .story-warnings) { display: none; }
-.private-session:has(.fork) .session-body { padding-block: 0; align-items: stretch; }
-.story:has(.fork) { display: flex; flex-direction: column; }
 .fork-label {
   overflow-wrap: anywhere;
   color: #ffe7ba;
@@ -121,6 +117,8 @@ main:has(.fork) .review-bar,
 }
 
 .continuation .tracks, .continuation .controls { width: 100%; text-align: left; }
+.continuation .side, .continuation .current h2 { overflow-wrap: anywhere; }
+.continuation .track { grid-template-columns: clamp(108px, 12vw, 160px) 1fr auto; }
 
 .eyebrow {
   color: var(--accent);
@@ -169,6 +167,8 @@ main:has(.fork) .review-bar,
 .other { font-size: 24px; }
 
 @media (max-width: 760px) {
+  .continuation .caption { font-size: clamp(26px, 8.4vw, 38px); margin-top: 16px; }
+  .continuation .track { grid-template-columns: 96px minmax(0, 1fr) auto; }
   .paths { width: 100%; }
   .paths button span { font-size: clamp(21px, 6.2vw, 34px); }
   .paths small { font-size: 12px; }
@@ -181,12 +181,28 @@ main:has(.fork) .review-bar,
 
 @media (prefers-reduced-motion: no-preference) {
   .fork-center, .prompt { animation: appear .4s ease-out; }
+  .continuation .current { animation: appear .22s ease-out; }
   .paths path { animation: branch .72s .33s ease-out both; stroke-dasharray: 300; }
   .paths button { animation: appear .45s .85s ease both; }
   .fork .quiet { animation: appear .45s 1s ease both; }
 }
 
+@media (max-height: 690px) {
+  .continuation .current { padding-block: 6px; }
+  .continuation .listening, .continuation .tracks { gap: 12px; }
+  .continuation .controls { margin-top: 12px; }
+  .continuation .caption { font-size: clamp(23px, 7.6vw, 31px); margin-top: 10px; }
+  .prompt { padding-block: 14px; }
+  .prompt h2 { font-size: clamp(24px, 7vw, 34px); margin-block: 12px 16px; }
+}
+
 @media (max-height: 540px) and (orientation: landscape) {
+  .example:has(.after) header { margin-top: 4px; }
+  .continuation { padding-block: 6px; }
+  .continuation .caption { font-size: 24px; }
+  .continuation .current { max-width: 90%; }
+  .after .prompt { padding: 0; }
+  .prompt h2 { font-size: 24px; max-width: 32em; }
   .fork { padding-block: 6px; }
   .fork h2 { font-size: 36px; }
   .fork-label { margin-bottom: 10px; }
@@ -195,6 +211,12 @@ main:has(.fork) .review-bar,
   .paths button { gap: 6px; }
   .paths button span { font-size: 24px; }
 }
+
+/* Keep the ending clear of editing controls. Review is available during the shared passage. */
+main:has(.after) .review-bar { display: none; }
+.private-session:has(.after) :is(.threads, footer, .story-warnings) { display: none; }
+.private-session:has(.after) .session-body { padding-block: 0; align-items: stretch; }
+.story:has(.after) { display: flex; flex-direction: column; }
 
 @keyframes appear {
   from { opacity: 0; visibility: hidden; }

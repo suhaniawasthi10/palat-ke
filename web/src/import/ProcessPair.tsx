@@ -87,7 +87,8 @@ export function ProcessPair({ takes, names, paused, onBack, onCleanupFailure }: 
       {state.kind === 'pending' && (
         <>
           <h1 role="status" aria-live="polite">{progress[state.stage]}</h1>
-          <p>Keep this tab open. Your original files will play from this device.</p>
+          <p>{state.stage === 'sending' ? 'The server may take a minute to wake up. Keep this tab open.' :
+            'Keep this tab open. Your original files will play from this device.'}</p>
           <progress aria-label="Processing recordings" />
         </>
       )}

@@ -215,7 +215,7 @@ main:has(.shared) .review-bar button:hover { background: none; text-decoration: 
     padding-block: 32px;
     min-height: 300px;
   }
-  .voices::before { top: 0; }
+  .voices::before { top: 36%; }
   .voices .words { margin-inline: var(--gutter); z-index: 1; }
   .words h2 { font-size: 10px; }
   .words .caption { margin-top: 10px; font-size: clamp(26px, 7.9vw, 42px); min-height: 2.2em; }
@@ -224,6 +224,7 @@ main:has(.shared) .review-bar button:hover { background: none; text-decoration: 
   .voices .switch { align-self: center; min-height: 46px; font-size: 14px; padding-inline: 18px; }
   .voice-times { gap: 8px; }
   .voice-times .track { font-size: 12px; }
+  .voice-times .track span { max-width: 22vw; }
   .voice-times .track::before { margin-right: 6px; width: 7px; height: 7px; }
   .voice-times time, .shared .controls time { font-size: 11px; }
   .voice-times time { margin-left: 6px; }
@@ -235,7 +236,8 @@ main:has(.shared) .review-bar button:hover { background: none; text-decoration: 
   .shared .controls input { width: 0; }
   .waves { height: 80px; }
 }
-@media (max-width: 365px) {
+@media (max-width: 480px) {
+  /* Both clocks stay above the waveforms. Give the third clock's space to seeking. */
   .shared .controls time { display: none; }
 }
 @media (max-height: 650px) {
@@ -245,9 +247,14 @@ main:has(.shared) .review-bar button:hover { background: none; text-decoration: 
 }
 .words .caption[data-length=medium] { font-size: clamp(22px, 3.25vw, 50px); }
 .words .caption[data-length=long] { font-size: clamp(19px, 2.25vw, 34px); line-height: 1.22; }
+@media (max-width: 760px) and (min-height: 660px) {
+  .words .caption[data-length=medium] { font-size: clamp(23px, 6.8vw, 32px); }
+  .voices .words { min-height: 150px; display: flex; flex-direction: column; justify-content: center; }
+}
 @media (max-height: 650px) {
   .example > .player.shared { padding-bottom: 8px; }
   .shared .controls { margin-top: 4px; }
+  .words .caption[data-length=short] { font-size: clamp(22px, 7vw, 30px); }
 }
 @media (max-height: 480px) and (orientation: landscape) {
   .example:has(.shared) header { margin-top: 4px; }

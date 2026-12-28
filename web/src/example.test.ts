@@ -63,6 +63,23 @@ describe('preprocessed example', () => {
     expect(player.view().question).toEqual(release.question)
   })
 
+  it('keeps earlier details out of the question after skipping ahead', () => {
+    const data = manifest()
+    data.result.captions.parent.at(-1)!.start = 6.5
+    const release = parseRelease(data)!
+    let now = 0
+    const player = new Playback(release.result, {
+      now: () => now, close() {}, start: () => ({ started: now, stop() {} }),
+    }, vi.fn(), release.question)
+    player.backToGoodbye()
+    player.follow('parent')
+    player.seek(6.5)
+    now += 1.5
+    player.seek(8)
+    expect(player.view().question?.cue).toEqual(release.question.cue)
+    expect(player.view().question?.text).not.toBe(release.question.text)
+  })
+
   it('fetches only static assets and checks both decoded clocks', async () => {
     const get = vi.fn(async (path: string) => path.endsWith('json') ? Response.json(manifest())
       : new Response(new Uint8Array([path.endsWith('wav') ? 6 : 8])))

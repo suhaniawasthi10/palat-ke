@@ -84,15 +84,17 @@ export class Playback {
     this.running = null
   }
 
-  private finish() {
+  private finish(heardUntil?: number) {
     const passage = this.passage
     if (passage.kind === 'visit') return this.returnToBookmark()
     if (passage.kind === 'ending') {
       const { side, heardFrom, end } = passage
-      const cue = heardPhrase(this.result.captions[side], heardFrom, end) ?? passage.evidence
+      const cue = heardPhrase(this.result.captions[side], heardFrom, heardUntil ?? end) ?? passage.evidence
       // The released question belongs only to its specific, fully heard phrase.
       const prompt = this.exampleQuestion
-      const question = side === 'parent' && cue && prompt?.cue === cue ? prompt : followUp(side, cue)
+      // The authored prompt may reference details earlier in the ending.
+      const fullPath = heardFrom === passage.start
+      const question = fullPath && side === 'parent' && cue && prompt?.cue === cue ? prompt : followUp(side, cue)
       this.passage = { kind: 'question', side, question }
     }
     this.move(this.bounds.end, false)
@@ -146,6 +148,7 @@ export class Playback {
     const next = Math.max(start, Math.min(end, position))
     const passage = this.passage
     if (passage.kind === 'ending') {
+      if (next === end) return this.finish(this.position())
       // A seek breaks continuous listening. Only remember fully played cues.
       const heard = heardPhrase(this.result.captions[passage.side], passage.heardFrom, this.position())
       if (heard) passage.evidence = heard

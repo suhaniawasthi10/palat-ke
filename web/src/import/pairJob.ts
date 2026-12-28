@@ -69,6 +69,9 @@ export class PairJob {
       if (response.status !== 202) {
         const failure = parseJob(body)
         if (failure?.state !== 'failed') return this.error(unknownSubmission, 'submit')
+        if (failure.code === 'LIVE_JOB_LIMIT') {
+          return this.error('This server has reached its processing limit. Your takes are still in this tab. You can go back and listen to them.')
+        }
         return this.error(failure.message, failure.retryable ? 'submit' : null)
       }
       if (!body || typeof body !== 'object' || !('id' in body) ||
