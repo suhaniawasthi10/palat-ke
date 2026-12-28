@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import type { Side } from '../../../shared/types'
 import type { Playback } from './playback'
 import type { Question } from './question'
@@ -54,9 +54,10 @@ type QuestionProps = {
   playing: boolean
   error: boolean
   onChoose: (side: Side) => void
+  threads?: ReactNode
 }
 
-export function CallQuestion({ player, side, question, playing, error, onChoose }: QuestionProps) {
+export function CallQuestion({ player, side, question, playing, error, onChoose, threads }: QuestionProps) {
   const [copy, setCopy] = useState<'idle' | 'copied' | 'manual'>('idle')
   const other = side === 'me' ? 'parent' : 'me'
   const quote = question.cue && '“' + question.cue.en.trim() + '”'
@@ -90,6 +91,7 @@ export function CallQuestion({ player, side, question, playing, error, onChoose 
         </div>
         {copy === 'manual' && <p role="status">Select the question above to copy it manually.</p>}
         {error && <p role="alert">Couldn’t replay the phrase. Please try again.</p>}
+        {threads}
       </div>
       <div className="path-actions">
         <button className="quiet" onClick={() => player.follow(side)}>Replay this path</button>

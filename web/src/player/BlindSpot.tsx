@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import type { PairResult } from '../../../shared/types'
 import { Capture } from '../import/capture'
-import type { Guess } from './blindSpot'
+import { endingLines, type Guess, type Line } from './blindSpot.ts'
 
 function focusHeading(heading: HTMLHeadingElement | null) {
   heading?.focus()
@@ -215,5 +216,100 @@ export function GuessScreen({ otherSide, paused, onSubmit, onSkip, onBack }: Gue
 
       <button type="button" className="quiet" onClick={handleBack}>Back to goodbye</button>
     </section>
+  )
+}
+
+function ThreadLines({ lines, language }: { lines: Line[], language: string }) {
+  if (!lines.length) {
+    return <p className="thread-empty">No words available for this part.</p>
+  }
+  const lang = language && language !== 'unknown' ? language : undefined
+  return (
+    <ul className="thread-lines">
+      {lines.map((line, index) => {
+        const showEn = line.en !== undefined && line.en.trim() !== '' && line.en.trim() !== line.original.trim()
+        return (
+          <li key={`${line.start}-${index}`}>
+            <p className="thread-original" lang={lang}>{line.original}</p>
+            {showEn && <p className="thread-en">{line.en}</p>}
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+type Threads3Props = {
+  result: PairResult
+  guess: Exclude<Guess, { kind: 'skipped' }>
+  paused: boolean
+}
+
+export function Threads3({ result, guess, paused }: Threads3Props) {
+  const [view, setView] = useState<'imagined' | 'real'>('imagined')
+  const audioRef = useRef<HTMLAudioElement | null>(null)
+  const myLines = useMemo(() => endingLines(result, 'me'), [result])
+  const theirLines = useMemo(() => endingLines(result, 'parent'), [result])
+
+  useEffect(() => {
+    if (paused) audioRef.current?.pause()
+  }, [paused])
+
+  useEffect(() => {
+    const audio = audioRef.current
+    return () => { audio?.pause() }
+  }, [view])
+
+  return (
+    <div className="threads3" aria-label="Three threads after goodbye">
+      <svg className="threads3-graphic" viewBox="0 0 360 56" fill="none" aria-hidden="true">
+        <path stroke="var(--orange)" d="M180 8 C180 34 60 22 60 54" />
+        <path stroke="#ffe7ba" strokeDasharray="5 5" d="M180 8 L180 54" />
+        <path stroke="var(--blue)" d="M180 8 C180 34 300 22 300 54" />
+        <circle cx="180" cy="8" r="5" fill="var(--paper)" />
+      </svg>
+
+      <div className="threads3-grid">
+        <article className="thread-card me">
+          <h3>What you remembered</h3>
+          <ThreadLines lines={myLines} language={result.takes.me.language} />
+        </article>
+
+        <article className={'thread-card ' + (view === 'real' ? 'parent' : 'imagined')}>
+          <div className="threads3-toggle" role="group" aria-label="Compare what you imagined and what they remember">
+            <button
+              type="button"
+              aria-pressed={view === 'imagined'}
+              onClick={() => setView('imagined')}
+            >
+              What you imagined
+            </button>
+            <button
+              type="button"
+              aria-pressed={view === 'real'}
+              onClick={() => setView('real')}
+            >
+              What they remember
+            </button>
+          </div>
+
+          {view === 'imagined' ? (
+            <div className="thread-guess">
+              <h3>What you imagined</h3>
+              {guess.kind === 'text' ? (
+                <blockquote>{guess.text}</blockquote>
+              ) : (
+                <audio ref={audioRef} controls src={guess.url} aria-label="Your recorded guess" />
+              )}
+            </div>
+          ) : (
+            <div>
+              <h3>What they remember</h3>
+              <ThreadLines lines={theirLines} language={result.takes.parent.language} />
+            </div>
+          )}
+        </article>
+      </div>
+    </div>
   )
 }

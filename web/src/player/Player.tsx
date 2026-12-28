@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } fro
 import type { Both, PairResult, Side } from '../../../shared/types'
 import { browserAudio } from './audio'
 import { CallQuestion, Goodbye } from './Goodbye'
-import { GuessScreen } from './BlindSpot.tsx'
+import { GuessScreen, Threads3 } from './BlindSpot.tsx'
 import { needsGuess, type Guess } from './blindSpot.ts'
 import { clock, Duet } from './Duet'
 import { Playback } from './playback'
@@ -179,7 +179,18 @@ function Listening({ result, buffers, names, paused, setting, entry, goodbye, qu
   }
   if (atGoodbye) return <Goodbye player={player} otherSide={names.parent} label={goodbye} onChoose={choose} />
   if (question) {
-    return <CallQuestion player={player} question={question} side={side} playing={playing} error={error} onChoose={choose} />
+    const showThreads = side === 'parent' && guess !== null && guess.kind !== 'skipped'
+    return (
+      <CallQuestion
+        player={player}
+        question={question}
+        side={side}
+        playing={playing}
+        error={error}
+        onChoose={choose}
+        threads={showThreads ? <Threads3 result={result} guess={guess} paused={Boolean(paused)} /> : undefined}
+      />
+    )
   }
 
   const action = playing ? 'Pause' : 'Play'
