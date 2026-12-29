@@ -241,14 +241,15 @@ function ThreadLines({ lines, language }: { lines: Line[], language: string }) {
 
 type Threads3Props = {
   result: PairResult
+  heardBoth: boolean
   guess: Exclude<Guess, { kind: 'skipped' }>
   paused: boolean
 }
 
-export function Threads3({ result, guess, paused }: Threads3Props) {
+export function Threads3({ result, guess, paused, heardBoth }: Threads3Props) {
   const [view, setView] = useState<'imagined' | 'real'>('imagined')
   const audioRef = useRef<HTMLAudioElement | null>(null)
-  const myLines = useMemo(() => endingLines(result, 'me'), [result])
+  const myLines = useMemo(() => heardBoth ? endingLines(result, 'me') : [], [result, heardBoth])
   const theirLines = useMemo(() => endingLines(result, 'parent'), [result])
 
   useEffect(() => {
@@ -272,7 +273,8 @@ export function Threads3({ result, guess, paused }: Threads3Props) {
       <div className="threads3-grid">
         <article className="thread-card me">
           <h3>What you remembered</h3>
-          <ThreadLines lines={myLines} language={result.takes.me.language} />
+          {heardBoth ? <ThreadLines lines={myLines} language={result.takes.me.language} />
+            : <p className="thread-original">Choose Keep going and listen to the end to compare your side.</p>}
         </article>
 
         <article className={'thread-card ' + (view === 'real' ? 'parent' : 'imagined')}>

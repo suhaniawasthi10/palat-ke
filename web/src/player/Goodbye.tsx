@@ -55,9 +55,11 @@ type QuestionProps = {
   error: boolean
   onChoose: (side: Side) => void
   threads?: ReactNode
+  hidden?: boolean
+  memoryAction?: ReactNode
 }
 
-export function CallQuestion({ player, side, question, playing, error, onChoose, threads }: QuestionProps) {
+export function CallQuestion({ player, side, question, playing, error, onChoose, threads, hidden, memoryAction }: QuestionProps) {
   const [copy, setCopy] = useState<'idle' | 'copied' | 'manual'>('idle')
   const other = side === 'me' ? 'parent' : 'me'
   const quote = question.cue && '“' + question.cue.en.trim() + '”'
@@ -72,7 +74,7 @@ export function CallQuestion({ player, side, question, playing, error, onChoose,
   }
 
   return (
-    <section className={'after reflection ' + side} aria-labelledby="question">
+    <section className={'after reflection ' + side} aria-labelledby="question" hidden={hidden}>
       <div className="prompt">
         <p className="eyebrow">For your next call</p>
         <h2 id="question" ref={focusHeading} tabIndex={-1}>
@@ -88,6 +90,7 @@ export function CallQuestion({ player, side, question, playing, error, onChoose,
           <button className="copy" onClick={copyQuestion} aria-live="polite">
             {copy === 'copied' ? 'Copied ✓' : 'Copy question'}
           </button>
+          {memoryAction}
         </div>
         {copy === 'manual' && <p role="status">Select the question above to copy it manually.</p>}
         {error && <p role="alert">Couldn’t replay the phrase. Please try again.</p>}

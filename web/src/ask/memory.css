@@ -1,0 +1,191 @@
+.reflection[hidden] { display: none; }
+.ask-entry { color: #ffe7ba; }
+.ask-entry span { margin: 0 0 0 3px; }
+
+main:has(.memory) {
+  background: radial-gradient(ellipse at 15% 75%, #4b261b55, transparent 55%),
+    radial-gradient(ellipse at 88% 62%, #183a5159, transparent 58%), #090c0f;
+}
+.after.memory {
+  gap: 22px;
+  padding-block: clamp(16px, 2.5svh, 40px) 16px;
+  overflow-wrap: anywhere;
+}
+.memory > div { margin: auto; width: min(100%, 960px); }
+.memory .memory-start { max-width: 636px; }
+.memory h2 {
+  margin-inline: auto;
+  font: 400 clamp(47px, min(7.4vw, 12svh), 96px)/1.06 var(--serif);
+  letter-spacing: -.055em;
+  text-wrap: balance;
+}
+.memory h2 i { color: #ffe7ba; }
+.memory-knot {
+  width: min(68%, 330px);
+  margin: 18px auto 28px;
+  display: block;
+  mask-image: linear-gradient(90deg, transparent, #000 23% 77%, transparent);
+}
+.memory-knot path, .excerpt-join path { vector-effect: non-scaling-stroke; stroke-width: 1.4; }
+.memory-label, .excerpt-meta strong {
+  color: #ffe7ba;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .16em;
+  line-height: 1.6;
+}
+.memory-suggestions { margin-top: 20px; border-top: 1px solid #fff8eb35; }
+.memory-suggestions button {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  justify-content: space-between;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid #fff8eb35;
+  width: 100%;
+  padding: clamp(15px, 2.5svh, 24px) 4px;
+  gap: 14px;
+  color: var(--paper);
+  font: 400 clamp(22px, 2.3vw, 31px)/1.2 var(--serif);
+  letter-spacing: -.026em;
+}
+.memory-suggestions button span:last-child { color: #ffe7ba; font: 20px system-ui; }
+.memory-suggestions button:hover { color: #ffe7ba; }
+.more-questions { margin-top: 14px; }
+.more-questions span { margin-left: 5px; }
+.memory-back { color: #d1c9c0; }
+.memory-start form { margin: 0 auto 32px; }
+.memory-start form div {
+  display: flex;
+  padding-block: 9px;
+  border-bottom: 1px solid var(--paper);
+  margin-top: 8px;
+}
+.memory-start input {
+  background: none;
+  color: var(--paper);
+  flex: 1;
+  width: 0;
+  border: 0;
+  font: 24px var(--serif);
+}
+.memory-start form button {
+  border: none;
+  background: #ffe7ba;
+  color: #090c0f;
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+  font: 23px system-ui;
+}
+.memory [role="alert"] { margin-top: 12px; color: #ffba98; }
+.memory-loading .quiet { margin-top: 24px; }
+.memory-result h2, .memory-loading h2 {
+  font-size: clamp(32px, min(4.6vw, 7.5svh), 62px);
+  max-width: 19em;
+  margin-block: 12px 18px;
+}
+.memory-note {
+  color: #e2dcd2;
+  max-width: 52ch;
+  margin: auto;
+  line-height: 1.5;
+  text-wrap: balance;
+}
+.evidence { margin: 24px auto 0; }
+.excerpt-join { width: 54%; max-height: 64px; margin-bottom: 10px; }
+.excerpts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 8%; }
+.excerpt { text-align: left; }
+.excerpt:only-child { grid-column: 1 / -1; width: min(100%, 530px); justify-self: center; }
+.excerpt-meta, .excerpt-play, .evidence-controls, .memory-share div {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.excerpt-meta { justify-content: space-between; gap: 6px; }
+.excerpt-meta strong { color: var(--accent); }
+.excerpt-meta time {
+  color: #ddd5c9;
+  font: 12px ui-monospace, monospace;
+  white-space: nowrap;
+}
+.excerpt-play {
+  padding: 8px 0;
+  width: 100%;
+  background: transparent;
+  color: var(--accent);
+  border: 0;
+}
+.excerpt-play > svg {
+  background: var(--accent);
+  color: #0b0c0e;
+  width: 46px;
+  padding: 12px;
+  border-radius: 50%;
+}
+.excerpt-play:hover > svg { background: var(--paper); }
+.excerpt-wave { flex: 1; }
+.excerpt-wave svg { display: block; width: 100%; height: 50px; }
+.excerpt-caption {
+  margin-block: 8px 2px;
+  font: italic clamp(21px, 2vw, 27px)/1.24 var(--serif);
+  letter-spacing: -.02em;
+}
+.excerpt-caption [aria-current="true"] { color: var(--accent); }
+.excerpt summary {
+  cursor: pointer;
+  color: #cdc5bb;
+  font-size: 13px;
+  line-height: 44px;
+}
+.excerpt details p { line-height: 1.65; }
+.evidence-controls, .memory-share div { justify-content: center; flex-wrap: wrap; gap: 6px 12px; }
+.evidence-controls { margin-top: 14px; min-height: 46px; }
+.excerpts:has(.excerpt:only-child) + .evidence-controls { min-height: 44px; margin-top: 0; }
+.memory-share { margin-top: 18px; }
+.memory-share textarea {
+  display: block;
+  width: min(100%, 480px);
+  color: var(--paper);
+  margin: 0 auto 10px;
+  font: 18px/1.3 var(--serif);
+  border: 1px solid #fff8eb80;
+  padding: 12px;
+  border-radius: 10px;
+  background: #0003;
+  resize: vertical;
+}
+.memory-share [role]:not(:empty) { margin-top: 12px; font-size: 14px; }
+.memory button:disabled { opacity: .55; cursor: default; }
+.ask-again { margin-top: 12px; color: #ffe7ba; }
+
+@media (max-width: 760px) {
+  .after.memory { gap: 12px; padding-block: 22px 10px; }
+  .memory-label, .excerpt-meta strong { font-size: 10px; letter-spacing: .12em; }
+  .memory h2 { font-size: clamp(40px, 10.7vw, 64px); }
+  .memory-result h2, .memory-loading h2 { font-size: clamp(28px, 7.8vw, 40px); margin-block: 10px; }
+  .memory-note { font-size: 14px; }
+  .memory-knot { margin-block: 15px 22px; }
+  .memory-suggestions button { font-size: clamp(20px, 5.6vw, 26px); padding-block: 18px; }
+  .excerpt-join { display: none; }
+  .excerpts { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .excerpt-meta time { font-size: 11px; }
+  .excerpt-play { padding-block: 5px; }
+  .excerpt-play > svg { width: 44px; }
+  .excerpt-wave svg { height: 40px; }
+  .excerpt-caption { margin: 0; font-size: 20px; }
+  .evidence { margin-top: 22px; }
+  .evidence-controls { margin-top: 6px; }
+  .ask-again { margin-top: 6px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* Returning focus to the entry button must work during the fade. */
+  .reflection:has(.ask-entry) .prompt { animation-name: memory-appear; }
+  .memory-start, .memory-result { animation: memory-appear .28s ease-out; }
+  .memory-loading path { animation: memory-flow 1.8s ease-in-out infinite alternate; stroke-dasharray: 120 12; }
+  .memory-loading path + path { animation-direction: alternate-reverse; }
+}
+@keyframes memory-flow { to { stroke-dashoffset: 132; } }
+@keyframes memory-appear { from { opacity: 0; } }

@@ -20,6 +20,10 @@ describe('two independent waveforms', () => {
     expect([...peaks(audio([0, 0]), .5, 3)]).toEqual([0, 0, 0])
   })
 
+  it('excludes audio on both sides of an evidence excerpt', () => {
+    expect([...peaks(audio([1, 1, .25, -.5, 1]), 1, 2, .5)]).toEqual([.5, 1])
+  })
+
   it('aligns the two paths at the divider as it moves', () => {
     for (const fraction of [.2, .37, .63, .8]) {
       expect(crossing('me', fraction, fraction)).toBe(50)

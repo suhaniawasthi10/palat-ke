@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react'
 import type { Both, PairResult, Side } from '../../../shared/types'
+import type { ExampleQuestions } from '../ask/busQuestions'
+import { AskMemory } from '../ask/AskMemory'
 import { browserAudio } from './audio'
 import { CallQuestion, Goodbye } from './Goodbye'
 import { GuessScreen, Threads3 } from './BlindSpot.tsx'
@@ -56,11 +58,12 @@ type PlayerProps = {
   momentNames?: ReadonlyMap<number, string>
   goodbye?: string
   question?: Question
+  exampleQuestions?: ExampleQuestions
   entry?: 'listen' | 'play' | 'goodbye'
 }
 
 export function Player({ result: source, buffers, names = defaultNames, paused = false, momentNames,
-  setting = '', goodbye = 'The parting point', question, entry = 'listen' }: PlayerProps) {
+  setting = '', goodbye = 'The parting point', question, exampleQuestions, entry = 'listen' }: PlayerProps) {
   const original = useMemo(() => initialReview(source), [source])
   const [saved, setSaved] = useState(original)
   const [editing, setEditing] = useState(false)
@@ -95,22 +98,27 @@ export function Player({ result: source, buffers, names = defaultNames, paused =
           }} />
       )}
       {!missing.length && <Listening result={result} buffers={buffers} names={names} paused={paused || editing} setting={setting}
+        exampleQuestions={exampleQuestions}
         goodbye={goodbye} momentNames={momentNames} question={saved === original ? question : undefined}
         entry={saved === original ? entry : 'listen'} />}
     </>
   )
 }
 
-function Listening({ result, buffers, names, paused, setting, entry, goodbye, question: prompt, momentNames }:
+function Listening({ result, buffers, names, paused, setting, entry, goodbye, question: prompt, momentNames, exampleQuestions }:
   PlayerProps & Required<Pick<PlayerProps, 'names' | 'entry' | 'setting' | 'goodbye'>>) {
   const [captions, setCaptions] = useState(true)
   const [guess, setGuess] = useState<Guess | null>(null)
   const [asking, setAsking] = useState(false)
+  const [memoryOpen, setMemoryOpen] = useState(false)
+  const memoryButton = useRef<HTMLButtonElement>(null)
   const pendingRevokes = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map())
   const [, refresh] = useReducer(n => n + 1, 0)
   const player = useMemo(() => new Playback(result, browserAudio(buffers), refresh, prompt), [result, buffers, prompt])
   const { side, times, position, bounds, playing, atGoodbye, caption, error, kind, question } = player.view()
   const ending = kind === 'ending'
+  const scope = player.memoryScope(guess !== null)
+  const savedQuestions = useMemo(() => scope && exampleQuestions?.(result, scope), [exampleQuestions, result, scope])
 
   useLayoutEffect(() => {
     if (entry === 'goodbye' && player.stop !== null) player.seek(player.stop)
@@ -179,17 +187,34 @@ function Listening({ result, buffers, names, paused, setting, entry, goodbye, qu
   }
   if (atGoodbye) return <Goodbye player={player} otherSide={names.parent} label={goodbye} onChoose={choose} />
   if (question) {
-    const showThreads = side === 'parent' && guess !== null && guess.kind !== 'skipped'
+    const showThreads = scope && side === 'parent' && guess !== null && guess.kind !== 'skipped'
     return (
-      <CallQuestion
-        player={player}
-        question={question}
-        side={side}
-        playing={playing}
-        error={error}
-        onChoose={choose}
-        threads={showThreads ? <Threads3 result={result} guess={guess} paused={Boolean(paused)} /> : undefined}
-      />
+      <>
+        {memoryOpen && savedQuestions && scope && (
+          <AskMemory saved={savedQuestions} scope={scope} source={result} buffers={buffers} names={names}
+            paused={Boolean(paused)} onBack={() => {
+              setMemoryOpen(false)
+              requestAnimationFrame(() => memoryButton.current?.focus())
+            }} />
+        )}
+        <CallQuestion
+          hidden={memoryOpen && !!savedQuestions}
+          memoryAction={savedQuestions && (
+            <button className="quiet ask-entry" ref={memoryButton} onClick={() => {
+              player.pause()
+              setMemoryOpen(true)
+            }}>Ask the memory <span aria-hidden="true">↗</span></button>
+          )}
+          player={player}
+          question={question}
+          side={side}
+          playing={playing}
+          error={error}
+          onChoose={choose}
+          threads={showThreads ? <Threads3 result={result} guess={guess} heardBoth={scope === 'both_endings'}
+            paused={Boolean(paused || memoryOpen)} /> : undefined}
+        />
+      </>
     )
   }
 
