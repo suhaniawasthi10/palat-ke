@@ -37,6 +37,6 @@ process.on('SIGINT', shutdown);
 process.on('SIGTERM', shutdown);
 
 await app.listen({port, host});
-const limit = maxLiveJobs === Infinity ? 'no local job limit' : `max ${maxLiveJobs} paid jobs`;
+const limit = maxLiveJobs === Infinity ? 'no cumulative pair limit' : `max ${maxLiveJobs} paid jobs`;
 const mode = requestedFixture && nodeEnv !== 'production' ? 'fixture' : `live (${limit})`;
 console.log(`Palat Ke server listening on http://${host}:${port} [${mode}]`);

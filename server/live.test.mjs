@@ -19,13 +19,14 @@ test('local development can process more than ten pairs while retaining active s
   assert.equal(store.liveJobsStarted(), 12);
 });
 
-test('production, public listeners and explicit live job limits stay capped', () => {
+test('production and public listeners default to ten jobs and respect numeric caps', () => {
   const local = {host: '127.0.0.1', nodeEnv: 'development'};
   assert.equal(resolveLiveJobLimit({...local, nodeEnv: 'production'}), 10);
   assert.equal(resolveLiveJobLimit({...local, host: '0.0.0.0'}), 10);
   assert.equal(resolveLiveJobLimit({...local, configured: '0'}), 0);
   assert.equal(resolveLiveJobLimit({...local, configured: '3'}), 3);
   assert.equal(resolveLiveJobLimit({...local, configured: 'invalid'}), 10);
+  assert.equal(resolveLiveJobLimit({host: '0.0.0.0', nodeEnv: 'production', configured: 'unlimted'}), 10);
 });
 
 function makeMultipart(parts, boundary = '----palatLiveBoundary') {
@@ -222,18 +223,38 @@ test('full offline HTTP POST -> ready with real FFmpeg decode, mocked Sarvam fet
   assert.equal(del.statusCode, 204);
 });
 
-test('MAX_LIVE_JOBS caps paid jobs across new sessions and after deletions', async (t) => {
-  const noopPipeline = {
+function offlinePipeline() {
+  return {
     decodePair: async () => ({me: {duration: 1.5, audio: Buffer.alloc(1)}, parent: {duration: 1.5, audio: Buffer.alloc(2)}}),
     transcribe: async () => ({me: {language: 'en-IN', duration: 1.5, words: []}, parent: {language: 'en-IN', duration: 1.5, words: []}}),
     align: async () => ({status: 'proposed', split: {me: null, parent: null}, links: [], warnings: []}),
     translateCaptions: async () => ({captions: {me: [], parent: []}, warnings: []}),
   };
+}
 
+test('MAX_LIVE_JOBS=unlimited accepts more than ten production pairs and retains capacity limits', async t => {
+  const nodeEnv = 'production';
+  const maxLiveJobs = resolveLiveJobLimit({host: '0.0.0.0', nodeEnv, configured: 'unlimited'});
+  assert.equal(maxLiveJobs, Infinity);
+  const app = buildApp({nodeEnv, maxLiveJobs, maxGlobal: 12, pipeline: offlinePipeline(), hasApiKey: () => true});
+  t.after(() => app.close());
+  const upload = () => app.inject({method: 'POST', url: '/api/pairs', ...pairPayload()});
+  for (let i = 0; i < 12; i++) {
+    const res = await upload();
+    assert.equal(res.statusCode, 202);
+    const {body} = await pollUntilTerminal(app, res.json().id, cookieFrom(res));
+    assert.equal(body.state, 'ready');
+  }
+  const full = await upload();
+  assert.equal(full.statusCode, 429);
+  assert.equal(full.json().code, 'CAPACITY_EXCEEDED');
+});
+
+test('MAX_LIVE_JOBS caps paid jobs across new sessions and after deletions', async (t) => {
   const app = buildApp({
     fixtureMode: false,
     maxLiveJobs: 2,
-    pipeline: noopPipeline,
+    pipeline: offlinePipeline(),
     hasApiKey: () => true,
   });
   t.after(() => app.close());

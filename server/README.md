@@ -44,7 +44,7 @@ node --test server/*.test.mjs
 | `NODE_ENV` | `development` | In `production`, `FIXTURE_MODE` is disabled and cookies set `Secure` |
 | `FIXTURE_MODE` | `false` | Enables fixture mode when strictly `'true'` and `NODE_ENV !== 'production'` |
 | `FIXTURE_STEP_MS` | `750` | Delay in ms per fixture stage |
-| `MAX_LIVE_JOBS` | Unlimited for local development, `10` otherwise | Process-wide cap on paid jobs. Set a nonnegative integer to override it, including `0` to disable paid jobs. |
+| `MAX_LIVE_JOBS` | Unlimited for local development, `10` otherwise | Set a positive integer to cap recording pairs per process, `unlimited` to remove the cumulative cap, or `0` to disable paid processing and search. |
 | `SARVAM_API_KEY` | *(unset)* | Required in live mode; server returns `503 SARVAM_NOT_CONFIGURED` if missing |
 | `FFMPEG_PATH` | `ffmpeg` | Optional path to FFmpeg binary |
 
@@ -82,7 +82,8 @@ Missing or expired sessions return 404. An unfinished job or concurrent search r
 - **Job expiry:** `30` minutes (`30 * 60 * 1000` ms), swept every `60000` ms
 - **Active job caps:** `5` per session, `50` global
 - With `MAX_LIVE_JOBS` unset, the server allows unlimited total paid jobs only in `development` on `127.0.0.1`, `::1` or `localhost`. Each live request can spend Sarvam credits. Set a limit before exposing a local server through a tunnel or proxy.
-- A configured limit counts accepted live jobs until the process restarts. Deletion, expiry and new sessions do not reset it. Rejected requests consume no slots.
+- A numeric limit counts accepted live jobs until the process restarts. Deletion, expiry and new sessions do not reset it. Rejected requests consume no slots.
+- `MAX_LIVE_JOBS=unlimited` keeps the active job and search limits in place. On a public deployment, repeated uploads can exhaust Sarvam credits. Unrecognized values fall back to `10`.
 
 ## Cleanup & privacy
 

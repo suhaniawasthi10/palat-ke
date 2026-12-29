@@ -89,7 +89,7 @@ During playback, **Review moments** lets you listen to proposed matches, reject 
 
 - Private sessions stay in the current tab. Refreshing can lose recordings made in the browser. Imported originals stay on the device.
 - The server keeps private jobs in memory for 30 minutes, including up to eight successful searches per job. **Clear session** cancels pending searches and requests deletion of the job. This does not revoke data already sent to Sarvam. The app does not cache public searches.
-- Local development on loopback has no cumulative recording cap by default. A positive `MAX_LIVE_JOBS` limits recording pairs per process until restart. Live searches have [separate rate limits](server/README.md#ask-the-memory). Set `MAX_LIVE_JOBS=0` to disable both paid paths.
+- Local development on loopback has no cumulative recording cap by default. Production defaults to 10 pairs per process. Set `MAX_LIVE_JOBS=unlimited` to remove this cap, a positive integer to change it, or `0` to disable both paid paths. Live searches have [separate rate limits](server/README.md#ask-the-memory). Public uploads and searches can exhaust Sarvam credits.
 - For a hosted site, serve `web/dist` over HTTPS and route `/api` on the same origin to the Node server. Keep the key server-side. Vite’s development proxy only runs locally. The public example works without a live API.
 
 ## Verify a checkout
