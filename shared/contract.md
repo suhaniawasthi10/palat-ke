@@ -10,3 +10,33 @@ Both laptops use the same [types](types.ts) and [invented fixture](fixture.json)
 - The browser owns the originals and derives its own peaks. Rejecting a link and moving a cut are local changes. Invalidate links and captions crossing a new cut. Do not leak the continuation through audio padding or early subtitles.
 - Captions are timed English text for each side. On translation failure, leave the affected cue out and add a warning. After the ending, the client can ask the neutral fallback question from build.md. A more specific question must cite a phrase already heard.
 - First integration passes when an imported pair can be submitted, polled and played without manual JSON changes. Verify a tap on a matched moment switches sides and returns to the saved time. Verify a rejected match is gone. Playback, seeking and replay cost no new API calls.
+
+## Ask the Memory
+
+[Search types](ask.ts) are separate from the existing pair result. These routes are planned for the retrieval step.
+
+- `POST /api/pairs/:id/ask` uses the existing session cookie and the owned, ready job. Expiry and deletion end access.
+- `POST /api/example/ask` uses only the server's approved public example. The offline example uses reviewed references locally.
+- The JSON body contains only `question` (trimmed, 1–300 characters) and `scope`. No audio, predictions, transcript, paths or speaker names travel in this request.
+
+### When search is available
+
+Ask the player for `memoryScope(guess !== null)` on the closing screen. A text guess, voice guess or explicit Skip resolves the prediction step. The recording or text of a guess always stays in the tab.
+
+| Scope | Eligible passages |
+| --- | --- |
+| `null` | No search or suggestions. This includes an unfinished Turn back path. |
+| `parent_ending` | Both shared portions and the completed Turn back ending. Keep going is still hidden. |
+| `both_endings` | Both shared portions and both completed endings. |
+
+A continuous listen from the start of an ending to its natural finish counts. Pause and resume are fine. Seeking past audio, leaving early, and replaying a question excerpt cannot release an ending. Replaying an ending from its start can. A new player starts locked.
+
+Scope controls spoilers in the listening experience. The browser already receives both recordings' full results. A scope sent by the browser proves neither ownership nor listening history. The server must independently check ownership and restrict the model input and output to eligible source segments. The browser checks each result against its current reviewed cuts. Suppress stale results when the story or scope changes. Key any cache by source, session, scope and question.
+
+### Evidence and outcomes
+
+- The model selects speaker-specific segment IDs and roles. Resolve contiguous ranges against the source before returning any text or times. Never render model-written dialogue or explanations.
+- A passage uses inclusive word IDs and file-local seconds. Both anchors must be usable. Preserve untimed interior words. Reject ranges that cross a cut, include a gap between stop and resume, or overlap another excerpt on that speaker's clock. Return at most two excerpts per speaker in source order.
+- Use the joined source words for the transcript and only intact source cues within the excerpt for captions. An empty caption array is valid.
+- Compute coverage from `answer` passages only. Both `answered` and `partial` require direct evidence. `unanswered` may carry context only. `needs_clarification` and `out_of_scope` carry no evidence or follow-up target. Describe absence only within the searchable portions.
+- A failed request, unverifiable reference or timeout is an error. Never present it as a missing memory.

@@ -1,4 +1,5 @@
 import type { Both, Cue, PairResult, Side, Span } from '../../../shared/types'
+import type { AskScope } from '../../../shared/ask'
 import { validCut, validLinks } from './review'
 import type { AudioOutput, Running } from './audio'
 import { followUp, heardPhrase, type Question } from './question'
@@ -19,6 +20,7 @@ export class Playback {
   private parentPosition = 0
   private error = false
   private revision = 0
+  private readonly completed = new Set<Side>()
 
   constructor(
     private readonly result: PairResult,
@@ -48,6 +50,13 @@ export class Playback {
 
   canFollow(side: Side) {
     return validCut(this.result.takes[side], this.result.proposal.split[side]) !== null
+  }
+
+  // A saved prediction (or Skip) starts Turn back. Only hearing it unlocks search.
+  // Keep this state on the player so a new story or edited cut starts locked.
+  memoryScope(blindSpotResolved: boolean): AskScope | null {
+    if (!blindSpotResolved || this.passage.kind !== 'question' || !this.completed.has('parent')) return null
+    return this.completed.has('me') ? 'both_endings' : 'parent_ending'
   }
 
   private position() {
@@ -94,6 +103,9 @@ export class Playback {
       const prompt = this.exampleQuestion
       // The authored prompt may reference details earlier in the ending.
       const fullPath = heardFrom === passage.start
+      // Seeking the slider to the end also opens the question screen.
+      // It supplies heardUntil and must never count as an audio completion.
+      if (fullPath && heardUntil === undefined) this.completed.add(side)
       const question = fullPath && side === 'parent' && cue && prompt?.cue === cue ? prompt : followUp(side, cue)
       this.passage = { kind: 'question', side, question }
     }
@@ -203,6 +215,7 @@ export class Playback {
 
   dispose() {
     this.silence()
+    this.completed.clear()
     this.audio.close()
   }
 }
