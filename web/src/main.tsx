@@ -87,7 +87,7 @@ function App() {
             }}>How it works <span aria-hidden="true">↗</span></button>
           </header>
           {landing || !example ? <Home start={start} example={example} retry={retryExample} /> : (
-            <Player {...example} paused={help} entry={screen === 'goodbye' ? 'goodbye' : screen === 'play' ? 'play' : 'listen'} />
+            <Player {...example} isExample paused={help} entry={screen === 'goodbye' ? 'goodbye' : screen === 'play' ? 'play' : 'listen'} />
           )}
         </main>
       )}

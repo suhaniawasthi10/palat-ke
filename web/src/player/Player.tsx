@@ -61,10 +61,11 @@ type PlayerProps = {
   question?: Question
   exampleQuestions?: ExampleQuestions
   search?: MemorySearch
+  isExample?: boolean
   entry?: 'listen' | 'play' | 'goodbye'
 }
 
-export function Player({ result: source, buffers, names = defaultNames, paused = false, momentNames,
+export function Player({ result: source, buffers, names = defaultNames, paused = false, momentNames, isExample,
   setting = '', goodbye = 'The parting point', question, exampleQuestions, search, entry = 'listen' }: PlayerProps) {
   const original = useMemo(() => initialReview(source), [source])
   const [saved, setSaved] = useState(original)
@@ -74,26 +75,36 @@ export function Player({ result: source, buffers, names = defaultNames, paused =
   const liveSearch = exampleQuestions ? exampleSearch : search
   const compatible = sameSearchCuts(source, result)
   const notices: string[] = []
-  if (missing.length) {
-    for (const side of missing) notices.push(names[side] + ' needs a goodbye point.')
-  } else {
-    if (liveSearch && !compatible) notices.push('Live search needs the original verified goodbye points.')
-    if (!result.proposal.links.length) notices.push('No shared moments. Both endings are available.')
+  if (!missing.length) {
+    if (liveSearch && !compatible) notices.push(original.split.me && original.split.parent
+      ? 'Live search needs the original verified goodbye points.'
+      : 'Live search is unavailable with manually set goodbye points.')
+    if (!result.proposal.links.length) notices.push('No shared moments. You can still hear both endings.')
     for (const side of sides) {
       if (!result.captions[side].length) notices.push(names[side] + ' has no English captions.')
       else if (result.captions[side].length < source.captions[side].length) {
-        notices.push(names[side] + ' has some hidden captions.')
+        notices.push('Some captions are hidden for ' + names[side] + '.')
       }
     }
   }
+  const review = () => setEditing(true)
+  const compactReview = isExample && !missing.length && !notices.length
   return (
     <>
-      <div className="review-bar">
-        <p role="status">{notices.join(' ')}</p>
-        <button onClick={() => setEditing(true)} aria-haspopup="dialog">
-          {missing.length ? 'Set goodbye points' : 'Review moments'}
-        </button>
-      </div>
+      {missing.length > 0 ? (
+        <section className="review-required" aria-labelledby="missing-goodbye">
+          <h2 id="missing-goodbye">Where did you say <i>goodbye?</i></h2>
+          <p>{missing.length === 2
+            ? 'Choose the last word before you parted in each recording.'
+            : <>Choose the last word before you parted in “{names[missing[0]!]}”.</>}</p>
+          <button className="copy" onClick={review} aria-haspopup="dialog">Set goodbye points</button>
+        </section>
+      ) : !compactReview && (
+        <div className="review-bar">
+          <p role="status">{notices.join(' ')}</p>
+          <button onClick={review} aria-haspopup="dialog">Review moments</button>
+        </div>
+      )}
       {editing && (
         <ReviewDialog source={source} saved={saved} buffers={buffers} names={names}
           onCancel={() => setEditing(false)}
@@ -103,6 +114,7 @@ export function Player({ result: source, buffers, names = defaultNames, paused =
           }} />
       )}
       {!missing.length && <Listening result={result} buffers={buffers} names={names} paused={paused || editing} setting={setting}
+        onReview={compactReview ? review : undefined}
         exampleQuestions={exampleQuestions}
         search={compatible ? liveSearch : undefined}
         goodbye={goodbye} momentNames={momentNames} question={saved === original ? question : undefined}
@@ -111,8 +123,8 @@ export function Player({ result: source, buffers, names = defaultNames, paused =
   )
 }
 
-function Listening({ result, buffers, names, paused, setting, entry, goodbye, question: prompt, momentNames, exampleQuestions, search }:
-  PlayerProps & Required<Pick<PlayerProps, 'names' | 'entry' | 'setting' | 'goodbye'>>) {
+function Listening({ result, buffers, names, paused, setting, entry, goodbye, question: prompt, momentNames, exampleQuestions, search, onReview }:
+  PlayerProps & Required<Pick<PlayerProps, 'names' | 'entry' | 'setting' | 'goodbye'>> & { onReview?: () => void }) {
   const [captions, setCaptions] = useState(true)
   const [guess, setGuess] = useState<Guess | null>(null)
   const [asking, setAsking] = useState(false)
@@ -240,7 +252,7 @@ function Listening({ result, buffers, names, paused, setting, entry, goodbye, qu
     <section className={ending ? 'player after continuation' : 'player shared'} aria-label="Two recordings">
       {!ending ? (
         <Duet player={player} result={result} buffers={buffers} names={names} captions={captions}
-          setting={setting} momentNames={momentNames} />
+          setting={setting} momentNames={momentNames} onReview={onReview} />
       ) : <div className="listening">
         <div className={'current ' + side}>
           <h2 aria-live="polite">
@@ -271,7 +283,6 @@ function Listening({ result, buffers, names, paused, setting, entry, goodbye, qu
             <path d="M4 10a8 8 0 1 1 2 8M4 4v6h6" />
           </svg>
         </button>
-        {!ending && <time>{clock(position)}</time>}
         <input type="range" aria-label={'Seek ' + names[side].toLowerCase()}
           aria-valuetext={clock(position)} value={position}
           min={bounds.start} max={bounds.end} step="0.001"

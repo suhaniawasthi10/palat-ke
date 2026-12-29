@@ -4,6 +4,7 @@ export function ShareQuestion({ question }: { question: string }) {
   const [text, setText] = useState(question)
   const [editing, setEditing] = useState(false)
   const [notice, setNotice] = useState('')
+  const canShare = typeof navigator.share === 'function'
 
   async function copy() {
     try {
@@ -31,12 +32,13 @@ export function ShareQuestion({ question }: { question: string }) {
       {editing && <textarea value={text} dir="auto" rows={2} autoFocus maxLength={300}
         aria-label="Question to share" onChange={event => { setText(event.target.value); setNotice('') }} />}
       <div>
-        {typeof navigator.share === 'function' && (
+        {canShare && (
           <button className="copy" disabled={!text.trim()} onClick={share}>Share question ↗</button>
         )}
-        <button className={typeof navigator.share === 'function' ? 'quiet' : 'copy'}
-          disabled={!text.trim()} onClick={copy}>Copy question</button>
-        {!editing && <button className="quiet" onClick={() => { setEditing(true); setNotice('') }}>Edit before sharing</button>}
+        <button className={canShare ? 'quiet' : 'copy'} aria-label="Copy question"
+          disabled={!text.trim()} onClick={copy}>{canShare ? 'Copy' : 'Copy question'}</button>
+        {!editing && <button className="quiet" aria-label="Edit before sharing"
+          onClick={() => { setEditing(true); setNotice('') }}>Edit</button>}
       </div>
       <p role="status">{notice}</p>
     </div>

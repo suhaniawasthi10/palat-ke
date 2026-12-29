@@ -14,6 +14,7 @@ type Props = {
   captions: boolean
   setting?: string
   momentNames?: ReadonlyMap<number, string>
+  onReview?: () => void
 }
 
 export function clock(seconds: number) {
@@ -22,7 +23,7 @@ export function clock(seconds: number) {
     ((hundredths % 6000) / 100).toFixed(2).padStart(5, '0')
 }
 
-export function Duet({ player, result, buffers, names, captions, setting, momentNames }: Props) {
+export function Duet({ player, result, buffers, names, captions, setting, momentNames, onReview }: Props) {
   const { position, side, times, link, caption } = player.view()
   const [drag, setDrag] = useState<{ at: number, gesture: string }>()
   const pointer = useRef<{ id: number, x: number, y: number, gesture: string } | null>(null)
@@ -78,9 +79,9 @@ export function Duet({ player, result, buffers, names, captions, setting, moment
             }}><span aria-hidden="true">↔</span></button>
         )}
         {next && (
-          <button className="switch" onClick={() => link ? player.switchSide() : player.jump(next)}>
-            <span aria-hidden="true">{link ? '⇄' : '↦'}</span>
-            {link ? action : next.me.start > position ? 'Next shared moment' : 'Back to shared moment'}
+          <button className={link ? 'switch' : 'switch next-moment'}
+            onClick={() => link ? player.switchSide() : player.jump(next)}>
+            {link ? action : next.me.start > position ? 'Next moment' : 'First moment'}
           </button>
         )}
       </div>
@@ -93,15 +94,27 @@ export function Duet({ player, result, buffers, names, captions, setting, moment
       </div>
       <Waveforms buffers={buffers} result={result} times={times} links={player.links}
         divider={divider} side={side} linked={!!link} />
-      <div className="moments" role="group" aria-label="Shared moments">
-        {player.links.map((moment, index) => (
-          <button key={moment.me.start} aria-current={moment === link}
-            title={moment.me.text + ' · ' + clock(moment.me.start) + ' / ' + clock(moment.parent.start)}
-            onClick={() => player.jump(moment)}>
-            <span>{momentNames?.get(moment.me.ids[0]) || moment.me.text || 'Moment ' + (index + 1)}</span>
+      {player.links.length > 0 && <div className="moment-strip">
+        <div className="moments" role="group" aria-label="Shared moments">
+          {player.links.map((moment, index) => (
+            <button key={moment.me.start} aria-current={moment === link}
+              title={moment.me.text + ' · ' + clock(moment.me.start) + ' / ' + clock(moment.parent.start)}
+              onClick={() => player.jump(moment)}>
+              <span>{momentNames?.get(moment.me.ids[0]) || moment.me.text || 'Moment ' + (index + 1)}</span>
+            </button>
+          ))}
+        </div>
+        {onReview && (
+          <button className="review-shortcut" onClick={onReview} aria-haspopup="dialog"
+            aria-label="Review moments" title="Review moments">
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20"
+              stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" fill="none">
+              <path d="M2 6h3m4 0h9M2 14h9m4 0h3" />
+              <circle cx="7" cy="6" r="2" /><circle cx="13" cy="14" r="2" />
+            </svg>
           </button>
-        ))}
-      </div>
+        )}
+      </div>}
     </div>
   )
 }

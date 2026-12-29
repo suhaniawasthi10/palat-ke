@@ -128,16 +128,15 @@ export function AskMemory({ saved, search, scope, source, buffers, names, paused
         <div className="memory-result">
           <p className="memory-label">{outcome(result, names)}</p>
           <h2 id="memory-title" ref={focusHeading} tabIndex={-1} dir="auto">{answer.question}</h2>
-          {live && <p className="memory-origin">{answer.reviewed ? 'Reviewed example · Saved result' : 'Live search · Sarvam'}</p>}
+          {live && <p className="memory-origin">{answer.reviewed ? 'Saved result · Reviewed' : 'Live search · Sarvam'}</p>}
           {shareable && <p className="memory-note">{result.status === 'partial'
-            ? 'The recordings answer part of this. Ask the rest on your next call.'
-            : result.passages.length ? 'This moment comes close, but neither side answers that question here.'
+            ? 'Ask the rest on your next call.'
+            : result.passages.length ? 'Neither side answers this directly. Here’s the closest moment.'
               : 'Neither side mentions this in the parts you’ve heard.'}</p>}
           {result.passages.length > 0
             ? <Evidence passages={result.passages} buffers={buffers} names={names} paused={paused} />
             : <Threads />}
           {shareable && <ShareQuestion question={answer.question} />}
-          <button className="quiet ask-again" onClick={again}>Ask another question ↗</button>
         </div>
       ) : loading ? (
         <div className="memory-loading">
@@ -200,7 +199,10 @@ export function AskMemory({ saved, search, scope, source, buffers, names, paused
           </>}
         </div>
       )}
-      <button className="quiet memory-back" onClick={onBack}>← Back to story</button>
+      <nav className="memory-nav" aria-label="Memory navigation">
+        <button className="quiet memory-back" onClick={onBack}>← Back to story</button>
+        {answer && <button className="quiet ask-again" onClick={again}>Ask another question ↗</button>}
+      </nav>
     </section>
   )
 }

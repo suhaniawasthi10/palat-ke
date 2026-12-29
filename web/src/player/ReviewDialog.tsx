@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { Both, Cut, PairResult, Side, TimedTake } from '../../../shared/types'
 import { useClipPreview } from './useClipPreview'
@@ -49,7 +49,8 @@ export function ReviewDialog({ source, buffers, names, saved, onCancel, onApply 
   const changed = sides.some(side => cutId(saved.split[side]) !== cutId(split[side])) ||
     links.some((_, i) => saved.rejected.includes(i) !== draft.rejected.includes(i))
 
-  useEffect(() => {
+  // Close before React removes the dialog so the browser can restore focus.
+  useLayoutEffect(() => {
     const node = dialog.current!
     node.showModal()
     return () => node.close()
@@ -80,7 +81,7 @@ export function ReviewDialog({ source, buffers, names, saved, onCancel, onApply 
                 const selected = options.find(option => cutId(option) === event.target.value)
                 if (selected) setDraft({ ...draft, split: { ...draft.split, [side]: selected } })
               }}>
-                {!cut && <option value="" disabled>Choose a word boundary</option>}
+                {!cut && <option value="" disabled>Choose the last shared word</option>}
                 {options.map(option => (
                   <option key={cutId(option)} value={cutId(option)}>{context(take, option)}</option>
                 ))}
@@ -109,10 +110,10 @@ export function ReviewDialog({ source, buffers, names, saved, onCancel, onApply 
   return createPortal(
     <dialog className="moment-review" ref={dialog} aria-labelledby="review-title" onCancel={onCancel}>
       <div className="review-content">
-        <h2 id="review-title">Review <i>moments.</i></h2>
+        <h2 id="review-title">{saved.split.me && saved.split.parent
+          ? <>Review <i>moments.</i></> : <>Set <i>goodbye points.</i></>}</h2>
         <p>Edits stay in this tab. Applying changes restarts the story.</p>
-        <h3>Shared moments</h3>
-        {!links.length && <p>No shared moments to review. Both endings work once both goodbyes are set.</p>}
+        {links.length > 0 && <h3>Shared moments</h3>}
         {links.map((link, index) => {
           const rejected = draft.rejected.includes(index)
           const included = story.proposal.links.includes(link)
@@ -138,7 +139,7 @@ export function ReviewDialog({ source, buffers, names, saved, onCancel, onApply 
           <p role="status">No switches remain. You can still hear both endings.</p>
         )}
         <h3>Where did you part?</h3>
-        <p>The slash marks the split. Preview up to three seconds before or after it.</p>
+        <p>The slash marks the goodbye. Preview up to three seconds on either side.</p>
         <div className="boundaries">{sides.map(boundary)}</div>
       </div>
       <div className="review-actions">

@@ -72,7 +72,9 @@ main:has(.memory) {
 }
 .memory-origin { margin: -4px auto 16px; }
 .more-questions span { margin-left: 5px; }
-.memory-back { color: #d1c9c0; }
+.memory-nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 clamp(12px, 3vw, 42px); }
+.memory-nav .memory-back { color: #d1c9c0; }
+.memory-nav .ask-again { color: #ffe7ba; }
 .memory-start form { margin: 0 auto 20px; }
 .memory-start:has(form) h2 { font-size: clamp(39px, min(6vw, 9svh), 76px); }
 .memory-start:has(form) .memory-knot { margin-block: 12px 18px; }
@@ -120,7 +122,7 @@ main:has(.memory) {
 .evidence { margin: 24px auto 0; }
 .excerpt-join { width: 54%; max-height: 64px; margin-bottom: 10px; }
 .excerpts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 8%; }
-.excerpt { text-align: left; }
+.excerpt { text-align: left; display: flex; flex-direction: column; }
 .excerpt:only-child { grid-column: 1 / -1; width: min(100%, 530px); justify-self: center; }
 .excerpt-meta, .excerpt-play, .evidence-controls, .memory-share div {
   display: flex;
@@ -157,6 +159,7 @@ main:has(.memory) {
   letter-spacing: -.02em;
 }
 .excerpt-caption [aria-current="true"] { color: var(--accent); }
+.excerpt details { margin-top: auto; }
 .excerpt summary {
   cursor: pointer;
   color: #cdc5bb;
@@ -168,6 +171,13 @@ main:has(.memory) {
 .evidence-controls { margin-top: 14px; min-height: 46px; }
 .excerpts:has(.excerpt:only-child) + .evidence-controls { min-height: 44px; margin-top: 0; }
 .memory-share { margin-top: 18px; }
+.memory-share .quiet { min-width: 44px; }
+.memory-result:has(.evidence-controls .copy) .memory-share .copy {
+  background: transparent;
+  color: #ffe7ba;
+  border: 1px solid #ffe7ba70;
+}
+.memory-result:has(.evidence-controls .copy) .memory-share .copy:hover { background: #ffe7ba14; }
 .memory-share textarea {
   display: block;
   width: min(100%, 480px);
@@ -182,7 +192,6 @@ main:has(.memory) {
 }
 .memory-share [role]:not(:empty) { margin-top: 12px; font-size: 14px; }
 .memory button:disabled { opacity: .55; cursor: default; }
-.ask-again { margin-top: 12px; color: #ffe7ba; }
 
 @media (max-width: 760px) {
   .memory-start input { font-size: 20px; }
@@ -203,7 +212,7 @@ main:has(.memory) {
   .excerpt-caption { margin: 0; font-size: 20px; }
   .evidence { margin-top: 22px; }
   .evidence-controls { margin-top: 6px; }
-  .ask-again { margin-top: 6px; }
+  .memory-nav .quiet { padding-inline: 0; font-size: 13px; }
 }
 @media (prefers-reduced-motion: no-preference) {
   /* Returning focus to the entry button must work during the fade. */

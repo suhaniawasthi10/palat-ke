@@ -74,7 +74,7 @@ main:has(.shared) .review-bar button:hover { background: none; text-decoration: 
   text-wrap: balance;
 }
 .words .caption:empty { min-height: 1.06em; }
-.voices .switch, .divider, .moments button {
+.voices .switch, .divider, .moment-strip button {
   font: inherit;
   border: none;
   background: none;
@@ -126,8 +126,13 @@ main:has(.shared) .review-bar button:hover { background: none; text-decoration: 
   cursor: ew-resize;
   z-index: 1;
 }
+.divider, .voices .next-moment {
+  background: #0b0c0ebd;
+  color: #ffe7ba;
+  border: 1px solid #ffe7ba80;
+}
 .divider:active { cursor: grabbing; }
-.voices button:hover { background: var(--paper); }
+.voices button:hover { background: var(--paper); color: #100e0b; }
 .duet button:focus-visible { outline: 2px solid var(--blue); outline-offset: 4px; }
 .voice-times {
   display: flex;
@@ -147,7 +152,7 @@ main:has(.shared) .review-bar button:hover { background: none; text-decoration: 
 }
 .voice-times .track:last-child { justify-content: flex-end; }
 .voice-times .track span { overflow-wrap: anywhere; max-width: 18vw; }
-.voice-times time, .shared .controls time {
+.voice-times time {
   color: var(--paper);
   font: 600 13px ui-monospace, 'SFMono-Regular', monospace;
 }
@@ -178,7 +183,18 @@ main:has(.shared) .review-bar button:hover { background: none; text-decoration: 
 }
 .trace .playhead { background: currentColor; box-shadow: 0 0 0 2px #030507; }
 .intersection { background: #ffe7ba; border: 0; width: 13px; height: 13px; }
-.moments { display: flex; justify-content: center; align-items: center; gap: 22px; margin-inline: var(--gutter); }
+.moment-strip, .moments { display: flex; justify-content: center; align-items: center; gap: 22px; min-width: 0; }
+.moment-strip { margin-inline: var(--gutter); }
+.moment-strip .review-shortcut {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 50%;
+  color: #cec8be;
+}
+.review-shortcut:hover { background: #fff8eb18; color: var(--paper); }
 .moments button {
   color: #c5c1b9;
   display: flex;
@@ -186,7 +202,7 @@ main:has(.shared) .review-bar button:hover { background: none; text-decoration: 
   gap: 8px;
   min-height: 44px;
   font-size: 14px;
-  max-width: 30%;
+  min-width: 0;
 }
 .moments button span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .moments button::before {
@@ -226,19 +242,13 @@ main:has(.shared) .review-bar button:hover { background: none; text-decoration: 
   .voice-times .track { font-size: 12px; }
   .voice-times .track span { max-width: 22vw; }
   .voice-times .track::before { margin-right: 6px; width: 7px; height: 7px; }
-  .voice-times time, .shared .controls time { font-size: 11px; }
-  .voice-times time { margin-left: 6px; }
-  .moments { gap: 10px; }
+  .voice-times time { font-size: 11px; margin-left: 6px; }
+  .moment-strip, .moments { gap: 10px; }
   .moments button { font-size: 12px; gap: 6px; }
-  .moments button:only-child { max-width: 90%; }
   .shared .controls { gap: 5px; }
   .shared .controls .to-goodbye { font-size: 12px; }
   .shared .controls input { width: 0; }
   .waves { height: 80px; }
-}
-@media (max-width: 480px) {
-  /* Both clocks stay above the waveforms. Give the third clock's space to seeking. */
-  .shared .controls time { display: none; }
 }
 @media (max-height: 650px) {
   .voices { padding-block: 14px; min-height: 166px; gap: 12px; }
