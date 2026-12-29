@@ -83,15 +83,15 @@ export function validate(takes,proposal){
 }
 async function request(url,opts,label){
   let response;
-  try{response=await fetch(url,{...opts,redirect:'error',signal:AbortSignal.timeout(90000)})}
+  try{response=await fetch(url,{...opts,redirect:'error',signal:opts.signal ?? AbortSignal.timeout(90000)})}
   catch{throw new Error(label+' network error or timeout.')}
   check(response.ok,label+' failed (HTTP '+response.status+').');
   return response;
 }
-async function api(path,body){
+async function api(path,body,signal){
   const key=process.env.SARVAM_API_KEY?.trim();
   check(key,'Set SARVAM_API_KEY locally.');
-  const opts={method:body===undefined?'GET':'POST',headers:{'api-subscription-key':key}};
+  const opts={method:body===undefined?'GET':'POST',headers:{'api-subscription-key':key},signal};
   if(body!==undefined){opts.headers['Content-Type']='application/json';opts.body=JSON.stringify(body)}
   const res=await request('https://api.sarvam.ai'+path,opts,'Sarvam '+path.split('/').at(-1));
   return res.json();
@@ -165,6 +165,11 @@ export function resolveLinks(groups,obj){
   }
   return obj.pairs.map(pair=>({me:findAnchor('me',pair?.[0],obj.A),parent:findAnchor('parent',pair?.[1],obj.B)}));
 }
+export async function chatCompletion(messages,{maxTokens=1800,signal}={}){
+  const result=await api('/v2/chat/completions',{model:'sarvam-105b',temperature:0,
+    max_tokens:maxTokens,reasoning_effort:'none',messages},signal);
+  return result?.choices?.[0];
+}
 export async function align(takes){
   const groups=Object.fromEntries(roles.map(s=>[s,phrases(takes[s])]));
   const instructions=[
@@ -175,10 +180,9 @@ export async function align(takes){
     'Answer immediately with a single JSON object. Keys A and B are the separation phrase numbers. Key pairs is a list of up to three pairs of EXACT SHORT QUOTES [["literal words from A","literal words from B"]]. Copy 3-6 consecutive words from the same action in each transcript, preserving original language and script. Do not translate. Do not give phrase numbers for pairs. No explanation.'
   ].join(' ');
   const data=roles.map((s,i)=>['A','B'][i]+'\n'+groups[s].map(row=>row.id+' '+row.text).join('\n')).join('\n\n');
-  const result=await api('/v2/chat/completions',{model:'sarvam-105b',temperature:0,max_tokens:1800,reasoning_effort:'none',
-    messages:[{role:'system',content:instructions},{role:'user',content:data}]});
-  const content=result.choices?.[0]?.message?.content;
-  const limit=result.choices?.[0]?.finish_reason==='length';
+  const choice=await chatCompletion([{role:'system',content:instructions},{role:'user',content:data}]);
+  const content=choice?.message?.content;
+  const limit=choice?.finish_reason==='length';
   check(typeof content==='string'&&content.trim(),limit?'Alignment reached its output limit. Timed words are saved.':'No visible model response. Timed words are saved.');
   let obj;
   try{obj=JSON.parse(content.trim().replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,''))}

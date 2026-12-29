@@ -4,6 +4,7 @@ import Fastify from 'fastify';
 import cookie from '@fastify/cookie';
 import multipart from '@fastify/multipart';
 import {decodePair} from './audio.mjs';
+import {registerAskRoutes} from './askRoutes.mjs';
 import {align, transcribe} from './milestone.mjs';
 import {translateCaptions} from './translate.mjs';
 import {
@@ -93,6 +94,8 @@ export function buildApp({
   logger = false,
   logError = line => console.error(line),
   pipeline = DEFAULT_PIPELINE,
+  askModel,
+  askTimeoutMs,
   hasApiKey = () => Boolean(process.env.SARVAM_API_KEY?.trim()),
 } = {}) {
   const isProd = nodeEnv === 'production';
@@ -233,13 +236,19 @@ export function buildApp({
     return reply.code(202).send({id: record.id});
   });
 
-  app.get('/api/pairs/:id', async (req, reply) => {
+  function ownedJob(req) {
     const {id} = req.params;
     const sessionId = readValidSession(req);
-    if (!sessionId || !JOB_ID_RE.test(id)) {
-      return sendError(reply, 404, 'NOT_FOUND', 'Job not found or expired.', false);
-    }
-    const record = store.getOwned(id, sessionId);
+    return sessionId && JOB_ID_RE.test(id) ? store.getOwned(id, sessionId) : null;
+  }
+
+  registerAskRoutes(app, {
+    ownedJob, now, askModel, askTimeoutMs,
+    enabled: () => !effectiveFixtureMode && maxLiveJobs > 0 && hasApiKey(),
+  });
+
+  app.get('/api/pairs/:id', async (req, reply) => {
+    const record = ownedJob(req);
     if (!record) {
       return sendError(reply, 404, 'NOT_FOUND', 'Job not found or expired.', false);
     }

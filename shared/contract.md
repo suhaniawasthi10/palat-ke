@@ -13,7 +13,7 @@ Both laptops use the same [types](types.ts) and [invented fixture](fixture.json)
 
 ## Ask the Memory
 
-[Search types](ask.ts) are separate from the existing pair result. These routes are planned for the retrieval step.
+[Search types](ask.ts) are separate from the existing pair result. Both routes return `AskResult` or `AskFailure` and set `Cache-Control: no-store`.
 
 - `POST /api/pairs/:id/ask` uses the existing session cookie and the owned, ready job. Expiry and deletion end access.
 - `POST /api/example/ask` uses only the server's approved public example. The offline example uses reviewed references locally.

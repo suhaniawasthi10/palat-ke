@@ -50,7 +50,7 @@ node --test server/*.test.mjs
 
 ## Endpoints
 
-All errors return `{ "state": "failed", "code": "...", "message": "...", "retryable": <boolean> }` (`retryable` is `true` only for `CAPACITY_EXCEEDED` and `SESSION_LIMIT`, otherwise `false`).
+All errors return `{ "state": "failed", "code": "...", "message": "...", "retryable": <boolean> }`.
 
 - **`POST /api/pairs`** — `multipart/form-data` with file parts `me`, `parent` and string fields `meConsent`, `parentConsent` (both strictly `'true'`). Sets an `HttpOnly; SameSite=Lax; Path=/` cookie (`palat_session`) and returns `202` `{ "id": "<opaque-id>" }`.
   - Status codes: `403` missing consent, `400` invalid/empty/duplicate input, `413` oversized file, `415` unsupported media, `429` capacity/session/`LIVE_JOB_LIMIT`, `503` missing `SARVAM_API_KEY`.
@@ -58,6 +58,19 @@ All errors return `{ "state": "failed", "code": "...", "message": "...", "retrya
 - **`DELETE /api/pairs/:id`** — requires the owning session cookie. Aborts active processing, discards job data, and returns `204` or `404`.
 
 If alignment fails after transcription succeeds, the job does **not** fail or retry alignment; it continues with `split: { me: null, parent: null }`, `links: []`, and a warning, translates captions, and returns `ready`.
+
+### Ask the Memory
+
+Send a JSON body such as `{"question":"What did they eat?","scope":"parent_ending"}`. Questions are trimmed and limited to 300 characters. See the [listening scopes and response contract](../shared/contract.md#ask-the-memory).
+
+- `POST /api/pairs/:id/ask` requires the owning session and a ready job. The server retains up to eight successful results per job in memory, keyed by scope and question. Expiry or deletion clears them and cancels pending searches.
+- `POST /api/example/ask` uses only the approved `web/public/example/story.json`. Deploy that file alongside the server for live example searches. Public questions are never cached.
+
+Sarvam 105B receives the question and eligible transcript passages. It selects references. The server resolves words, file-local times and captions from the original processed result. Search requires usable splits on the server. Local playback edits do not change those splits. Audio and Blind Spot guesses stay out of search requests.
+
+Live search requires `SARVAM_API_KEY` and is disabled in fixture mode or with `MAX_LIVE_JOBS=0`. Positive job caps count recording pairs only. Searches can incur separate charges. Each server process allows up to eight model searches per client IP and 30 total per minute across both routes. Clients behind one proxy may share the same limit.
+
+Missing or expired sessions return 404. An unfinished job or concurrent search returns 409. Other failures include 400 for invalid input, 429 for rate limits, 502 for unverifiable evidence, 503 for unavailable search and 504 for a 15-second timeout. A genuine unanswered question returns 200.
 
 ## Limits
 
