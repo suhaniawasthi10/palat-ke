@@ -27,6 +27,7 @@ transcripts/
 dist/
 coverage/
 .vite/
+.vercel/
 *.log
 
 # Local system files

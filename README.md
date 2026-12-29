@@ -92,6 +92,12 @@ During playback, **Review moments** lets you listen to proposed matches, reject 
 - Local development on loopback has no cumulative recording cap by default. Production defaults to 10 pairs per process. Set `MAX_LIVE_JOBS=unlimited` to remove this cap, a positive integer to change it, or `0` to disable both paid paths. Live searches have [separate rate limits](server/README.md#ask-the-memory). Public uploads and searches can exhaust Sarvam credits.
 - For a hosted site, serve `web/dist` over HTTPS and route `/api` on the same origin to the Node server. Keep the key server-side. Vite’s development proxy only runs locally. The public example works without a live API.
 
+### Vercel and Render
+
+Import the repository root (`./`) into Vercel with the **Other** preset. [vercel.json](vercel.json) builds the frontend with access to `shared/`, publishes only `web/dist`, and forwards `/api/*` to Render so private sessions use the site's own domain. Keep `SARVAM_API_KEY` on Render only. If deploying your own copy, change the rewrite destination to your own backend before deploying.
+
+Open `/api/example/ask` on the deployed frontend. A response of `{"available":true}` confirms the route and server configuration. It does not validate the key or spend Sarvam credits.
+
 ## Verify a checkout
 
 After installing both sets of dependencies, run these checks from the repository root. The build includes TypeScript checks. Tests use simulated provider responses and require no API key. The [round-trip tests](web/src/ask/roundTrip.test.mjs) check the real server and browser validators against the released story. Server audio tests use FFmpeg.
