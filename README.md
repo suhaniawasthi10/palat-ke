@@ -23,17 +23,25 @@ Open [Palat Ke on localhost](http://localhost:5173/).
 
 1. Select **Play example**. A daughter is leaving on the night bus. Listen for what she and Papa disagree about.
 2. Tap **The jacket** below the waveforms, then **Hear Papa’s side**. You can also drag the divider left or focus it and press the left arrow. Listen to the end of his excerpt to return automatically.
-3. At goodbye, **Keep going** follows the daughter. **Turn back** follows Papa. Before you hear his ending, Blind Spot lets you type or record what you think he did, or choose **Skip**. Your guess stays in the tab.
+3. At goodbye, **Keep going** follows the daughter. **Turn back** follows Papa. You can also [jump straight to goodbye](http://localhost:5173/?example=goodbye).
+
+### Blind Spot
+
+Choose **Turn back**. What do you think Papa did after the bus left? Type your guess or select **Record instead**, then **Hear their side**. Your guess stays in this tab. **Skip** takes you straight to his recording without a comparison.
+
+Let Papa’s ending play in full. If you made a guess, the next screen puts it beside Papa’s words. Select **Hear it again** to replay his ending or **Read transcript** to see the full account. **Continue** takes you to a question for your next call.
+
+Tap the quote to replay the phrase. **Copy question** copies the quote, when available, and the question. **View comparison** reopens your guess. **Story options** lets you replay a path or go back to goodbye.
 
 ### Ask the memory
 
-For a short demo, [jump to goodbye](http://localhost:5173/?example=goodbye), choose **Turn back** and make a guess or skip. Let Papa’s ending play from start to finish. If you scrubbed ahead, use **Replay this path**.
+**Ask the memory** appears on the closing screen once you’ve listened to Papa’s full ending, even if you skipped the guess. If you jumped ahead in the audio, choose **Replay this path** and let it finish.
 
 1. Choose **Ask the memory** on the closing screen, then **What happened with the jacket?** Select **Listen to both** to hear each speaker’s original words at their own timestamp.
 2. Choose **Ask another question** and **Why did Papa keep waving?** You can hear him describe waving. He never says why. Edit the question for your next call, then copy it or use the device’s share menu. These controls share only the question text.
-3. Select **Back to story** to return to your guess. Finish **Keep going** to unlock the daughter’s ending in search. **More questions** now includes **Did she look outside after boarding?**
+3. Select **Back to story** to return to the closing question. Choose **Keep going** and listen to the daughter’s full ending. **More questions** now includes **Did she look outside after boarding?** If you made a guess, **View comparison** now lets you **Read both endings**.
 
-The bus story has [eight reviewed questions](web/src/ask/busQuestions.ts) in English, Hindi and Hinglish. Seven are available after Papa’s ending alone. Each saved result points to words in the released recordings. Selecting one makes no API request.
+The bus story has [eight reviewed questions](web/src/ask/busQuestions.ts) in English, Hindi and Hinglish. Seven are available after Papa’s ending alone. Every excerpt comes from the released recordings. A question can have no matching excerpt. Selecting a saved question makes no API request.
 
 ### Live search
 
@@ -73,7 +81,9 @@ Choose **Create your own**. Each person records or imports their own account of 
 | Captions | Sarvam Translate generates English cues for supported non-English phrases. The player follows the active voice and hides cues that would cross the goodbye. |
 | Listening | React and Web Audio play the recordings from the device. The browser draws both waveforms, saves the listening position and stops each excerpt at its own boundary. |
 
-**Review moments** lets you listen to proposed matches, reject a mismatch and move either goodbye. Some stories have no matches. A missing goodbye needs review before playback. Live search requires both original verified goodbye points. Local edits stay in the browser, so moving a goodbye disables live search until the original points are restored. Mixed-language captions can contain errors or gaps.
+If a goodbye is missing, choose **Set goodbye points** and select the last shared word in each unfinished recording. Preview the audio on either side of the slash, then **Apply changes**. Both endings work even when there are no shared moments.
+
+During playback, **Review moments** lets you listen to proposed matches, reject a mismatch and move either goodbye. In the example, use the sliders icon beside the shared moments. Edits stay in the browser. Live search requires both original verified goodbye points, so changing either point disables it until you restore the original pair. Mixed-language captions can contain errors or gaps.
 
 ### Privacy and hosting
 

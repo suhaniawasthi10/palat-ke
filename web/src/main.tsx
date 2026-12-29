@@ -92,11 +92,12 @@ function App() {
         </main>
       )}
       <dialog className="guide" ref={dialog} aria-labelledby="guide-title" onClose={() => setHelp(false)}>
-        <h2 id="guide-title">How it <i>works.</i></h2>
+        <h2 id="guide-title" tabIndex={-1}>How it <i>works.</i></h2>
         <ol>
-          <li><strong>Tell it separately.</strong> Each of you records where you last saw each other and what you did next. Both of you approve your recordings before processing.</li>
-          <li><strong>Listen from both sides.</strong> When you remember the same moment, switch voices. You’ll return to exactly where you left off.</li>
-          <li><strong>Choose a path.</strong> At goodbye, keep going or turn back to hear what happened to the person who stayed. Take a question into your next call.</li>
+          <li><strong>Start with one goodbye.</strong> Play the example or record your two stories separately. Both of you approve before processing.</li>
+          <li><strong>Switch voices.</strong> At a shared moment, tap the divider to hear the other side. You’ll return to where you left off.</li>
+          <li><strong>Choose a path.</strong> “Keep going” follows you. Choose “Turn back” to guess what happened next, then hear their side.</li>
+          <li><strong>What would you ask them?</strong> Once you’ve heard their full ending, search the recordings or take a question into your next call.</li>
         </ol>
         <form method="dialog"><button className="cream">Got it</button></form>
       </dialog>

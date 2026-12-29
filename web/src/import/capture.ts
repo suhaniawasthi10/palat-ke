@@ -23,7 +23,7 @@ export class Capture {
   async start() {
     if (this.state !== 'idle') return
     if (typeof MediaRecorder === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
-      return this.fail('Recording is unavailable here. Use a secure browser window or choose an audio file.')
+      return this.fail('Recording is unavailable in this browser window.')
     }
     this.state = 'waiting'
     let stream: MediaStream | undefined
@@ -58,8 +58,8 @@ export class Capture {
     } catch (error) {
       if (!this.recorder) release(stream)
       this.fail(error instanceof DOMException && error.name === 'NotAllowedError'
-        ? 'Microphone access was denied. Allow it in browser settings or go back and choose a file.'
-        : 'Couldn’t use the microphone. Check your input device or choose a file.')
+        ? 'Microphone access was denied. Check your browser permissions.'
+        : 'Couldn’t use the microphone. Check your input device.')
     }
   }
 

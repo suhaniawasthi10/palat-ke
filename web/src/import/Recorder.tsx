@@ -98,7 +98,7 @@ export function Recorder({ side, name, onReady, onCancel }: Props) {
       <p className="session-label">{name} · Private take</p>
       <h1>Where did you last see each other? <i>What did you do next?</i></h1>
       <p>Speak in any language. Aim for 45–90 seconds. You’ll listen back before approving this take.</p>
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{error} You can also go back and choose a file.</p>}
       {stream ? (
         <>
           <p role="status">Recording · Stops at {time(captureLimit)}</p>

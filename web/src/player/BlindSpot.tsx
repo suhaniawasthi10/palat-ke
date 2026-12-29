@@ -27,6 +27,7 @@ export function GuessScreen({ otherSide, paused, onSubmit, onSkip, onBack }: Gue
   const [text, setText] = useState('')
   const [voiceUrl, setVoiceUrl] = useState<string | null>(null)
   const [recState, setRecState] = useState<'idle' | 'waiting' | 'recording'>('idle')
+  const [interrupted, setInterrupted] = useState(false)
   const [error, setError] = useState('')
 
   const attempt = useRef<Capture | null>(null)
@@ -78,7 +79,10 @@ export function GuessScreen({ otherSide, paused, onSubmit, onSkip, onBack }: Gue
   }, [voiceUrl])
 
   useEffect(() => {
-    if (paused) audioRef.current?.pause()
+    if (paused) {
+      audioRef.current?.pause()
+      attempt.current?.interrupt()
+    }
   }, [paused])
 
   function startRecording() {
@@ -88,15 +92,17 @@ export function GuessScreen({ otherSide, paused, onSubmit, onSkip, onBack }: Gue
     setVoiceUrl(null)
     setMode('voice')
     setError('')
+    setInterrupted(false)
     setRecState('waiting')
 
     const capture = new Capture({
       recording() {
         setRecState('recording')
       },
-      ready(file) {
+      ready(file, wasInterrupted) {
         attempt.current = null
         setRecState('idle')
+        setInterrupted(wasInterrupted)
         const url = URL.createObjectURL(file)
         revokePreview()
         previewUrlRef.current = url
@@ -173,7 +179,7 @@ export function GuessScreen({ otherSide, paused, onSubmit, onSkip, onBack }: Gue
             />
             <div className="guess-meta">
               <button type="button" className="quiet" onClick={startRecording}>Record instead</button>
-              <span className="guess-count" aria-live="polite">{text.length} / 300</span>
+              <span className="guess-count">{text.length} / 300</span>
             </div>
           </div>
         ) : (
@@ -191,6 +197,7 @@ export function GuessScreen({ otherSide, paused, onSubmit, onSkip, onBack }: Gue
             )}
             {recState === 'idle' && voiceUrl && (
               <>
+                {interrupted && <p role="status">Recording stopped early. Listen back or record again.</p>}
                 <audio ref={audioRef} controls src={voiceUrl} aria-label="Recorded guess preview" />
                 <button type="button" className="quiet" onClick={startRecording}>
                   Record again
@@ -203,7 +210,7 @@ export function GuessScreen({ otherSide, paused, onSubmit, onSkip, onBack }: Gue
           </div>
         )}
 
-        {error && <p className="guess-error" role="alert">{error}</p>}
+        {error && <p className="guess-error" role="alert">{error} You can type your guess or skip.</p>}
 
         <div className="question-actions guess-actions">
           <button type="button" className="copy" disabled={!canSubmit} onClick={handleSubmit}>
@@ -212,7 +219,7 @@ export function GuessScreen({ otherSide, paused, onSubmit, onSkip, onBack }: Gue
           <button type="button" className="quiet" onClick={handleSkip}>Skip</button>
         </div>
 
-        <p className="guess-privacy">Your guess stays in this tab. It is not uploaded.</p>
+        <p className="guess-privacy">Your guess stays in this tab.</p>
       </div>
 
       <button type="button" className="quiet" onClick={handleBack}>Back to goodbye</button>

@@ -123,8 +123,8 @@ export function CallQuestion({
         }
       }}>
         {showHint && <p className="memory-hint">{interrupted
-          ? 'Replay this path from start to finish to unlock Ask the memory.'
-          : 'Listen to Turn back to unlock Ask the memory.'}</p>}
+          ? 'Replay this path in full to unlock Ask the memory.'
+          : 'Choose “Turn back” and hear the full ending to unlock Ask the memory.'}</p>}
         <div className="path-actions">
           <button ref={options} className="quiet" aria-controls="story-options" aria-expanded={expanded}
             onClick={() => setExpanded(!expanded)}>

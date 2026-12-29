@@ -53,6 +53,17 @@ it('releases late permission grants after cancellation without starting', async 
   expect(events.recording).not.toHaveBeenCalled()
 })
 
+it('ignores permission granted after a dialog interrupted the request', async () => {
+  const { capture, events, track } = setup()
+  const waiting = capture.start()
+  capture.interrupt()
+  await waiting
+  expect(track.stop).toHaveBeenCalledOnce()
+  expect(events.recording).not.toHaveBeenCalled()
+  expect(events.ready).not.toHaveBeenCalled()
+  expect(events.error).toHaveBeenCalledOnce()
+})
+
 it('never publishes a discarded recording when a stop event arrives late', async () => {
   const { capture, events, track } = setup()
   await capture.start()

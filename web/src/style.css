@@ -171,10 +171,17 @@ body:has(.guide[open]) { overflow: hidden; }
 }
 .guide::backdrop { background: #000b; backdrop-filter: blur(6px); }
 .guide h2 { font: 400 clamp(36px, 4.3vw, 56px)/1 var(--serif); letter-spacing: -.05em; }
+.guide h2:focus { outline: none; }
 .guide ol { padding-left: 20px; margin: 28px 0; }
 .guide li { line-height: 1.55; color: #cfcbc5; padding-left: 6px; margin-block: 16px; }
 .guide li::marker { color: #ffe7ba; }
 .guide strong { color: var(--paper); font-weight: 600; }
+@media (max-width: 420px), (max-height: 650px) {
+  .guide { padding: 18px; }
+  .guide ol { margin-block: 16px; }
+  .guide li { font-size: 14px; line-height: 1.4; margin-block: 10px; padding-left: 2px; }
+  .guide .cream { min-height: 44px; font-size: 14px; }
+}
 
 @media (max-aspect-ratio: 7/5) {
   .cover {

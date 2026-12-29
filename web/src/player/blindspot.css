@@ -108,6 +108,17 @@
   color: #fff8eb99;
 }
 
+@media (max-height: 690px) {
+  .blind-spot-guess { padding-block: 12px; }
+  .blind-spot-guess .guess-card { padding-block: 0; }
+  .guess-card h2 { font-size: 24px; margin-block: 10px 14px; }
+  .guess-input { gap: 6px; }
+  .guess-input textarea { min-height: 80px; padding: 8px 12px; }
+  .guess-voice { padding: 10px; }
+  .guess-voice [role="status"] { font-size: 14px; }
+  .guess-actions, .guess-privacy { margin-top: 10px; }
+}
+
 .reveal-body {
   width: min(100%, 900px);
   margin: auto;

@@ -220,7 +220,9 @@ main:has(.after) {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .fork-center, .prompt { animation: appear .4s ease-out; }
+  /* Keep the heading focusable while the paths appear. */
+  .fork-center { animation: fade-in .4s ease-out; }
+  .prompt { animation: appear .4s ease-out; }
   .continuation .current { animation: appear .22s ease-out; }
   .paths path { animation: branch .72s .33s ease-out both; stroke-dasharray: 300; }
   .paths button { animation: appear .45s .85s ease both; }
@@ -228,6 +230,7 @@ main:has(.after) {
 }
 
 @media (max-height: 690px) {
+  .reflection { padding-block: 12px; }
   .continuation .current { padding-block: 6px; }
   .continuation .listening, .continuation .tracks { gap: 12px; }
   .continuation .controls { margin-top: 12px; }
@@ -257,6 +260,10 @@ main:has(.after) .review-bar { display: none; }
 .private-session:has(.after) :is(.threads, footer, .story-warnings) { display: none; }
 .private-session:has(.after) .session-body { padding-block: 0; align-items: stretch; }
 .story:has(.after) { display: flex; flex-direction: column; }
+
+@keyframes fade-in {
+  from { opacity: 0; }
+}
 
 @keyframes appear {
   from { opacity: 0; visibility: hidden; }
