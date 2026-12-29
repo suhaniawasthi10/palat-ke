@@ -4,13 +4,13 @@
 
 Sarvam Year-End Hackathon 2026 · Call Family More
 
-You remember getting on the bus. What did your father do after you disappeared from view?
+You were late for the train. Mumma fixed your shawl as you got into the auto. What did she do after you left?
 
 Palat Ke lets two people tell the same goodbye separately, in their own words. Listen to one recording, switch to the other at a shared moment, then return to the exact point you left. When the two people part, choose whose story to follow. Take one question from what you heard into your next call.
 
-![The jacket argument starts 17.90 seconds into the daughter’s recording and 1.44 seconds into Papa’s. The player shows both clocks, the English caption and a button to switch sides.](docs/listening.jpg)
+![The shawl comes up 32.77 seconds into the daughter’s recording and 3.39 seconds into Mumma’s. The player shows both clocks, the English caption and a button to switch sides.](docs/listening.jpg)
 
-## Try the 11:30 bus
+## Try the 7 AM train
 
 The example runs in your browser with **no API key, microphone or backend**. Use Node.js 22.12+ and npm. From the repository root, run
 
@@ -21,27 +21,27 @@ npm run dev --prefix web
 
 Open [Palat Ke on localhost](http://localhost:5173/).
 
-1. Select **Play example**. A daughter is leaving on the night bus. Listen for what she and Papa disagree about.
-2. Tap **The jacket** below the waveforms, then **Hear Papa’s side**. You can also drag the divider left or focus it and press the left arrow. Listen to the end of his excerpt to return automatically.
-3. At goodbye, **Keep going** follows the daughter. **Turn back** follows Papa. You can also [jump straight to goodbye](http://localhost:5173/?example=goodbye).
+1. Select **Play example**. A daughter is rushing to catch her train. Listen for the tiffin Mumma packs in her bag.
+2. Tap **The shawl** below the waveforms, then **Hear Mumma’s side**. You can also drag the divider left or focus it and press the left arrow. Listen to the end of her excerpt to return automatically.
+3. At goodbye, **Keep going** follows the daughter. **Turn back** follows Mumma. You can also [jump straight to goodbye](http://localhost:5173/?example=goodbye).
 
 ### Blind Spot
 
-Choose **Turn back**. What do you think Papa did after the bus left? Type your guess or select **Record instead**, then **Hear their side**. Your guess stays in this tab. **Skip** takes you straight to his recording without a comparison.
+Choose **Turn back**. What do you think Mumma did after the auto left? Type your guess or select **Record instead**, then **Hear their side**. Your guess stays in this tab. **Skip** takes you straight to her recording without a comparison.
 
-Let Papa’s ending play in full. If you made a guess, the next screen puts it beside Papa’s words. Select **Hear it again** to replay his ending or **Read transcript** to see the full account. **Continue** takes you to a question for your next call.
+Let Mumma’s ending play in full. If you made a guess, the next screen puts it beside Mumma’s words. Select **Hear it again** to replay her ending or **Read transcript** to see the full account. **Continue** takes you to a question for your next call.
 
 Tap the quote to replay the phrase. **Copy question** copies the quote, when available, and the question. **View comparison** reopens your guess. **Story options** lets you replay a path or go back to goodbye.
 
 ### Ask the memory
 
-**Ask the memory** appears on the closing screen once you’ve listened to Papa’s full ending, even if you skipped the guess. If you jumped ahead in the audio, choose **Replay this path** and let it finish.
+**Ask the memory** appears on the closing screen once you’ve listened to Mumma’s full ending, even if you skipped the guess. If you jumped ahead in the audio, choose **Replay this path** and let it finish.
 
-1. Choose **Ask the memory** on the closing screen, then **What happened with the jacket?** Select **Listen to both** to hear each speaker’s original words at their own timestamp.
-2. Choose **Ask another question** and **Why did Papa keep waving?** You can hear him describe waving. He never says why. Edit the question for your next call, then copy it or use the device’s share menu. These controls share only the question text.
-3. Select **Back to story** to return to the closing question. Choose **Keep going** and listen to the daughter’s full ending. **More questions** now includes **Did she look outside after boarding?** If you made a guess, **View comparison** now lets you **Read both endings**.
+1. Choose **Ask the memory** on the closing screen, then **What happened with the shawl?** Select **Listen to both** to hear each speaker’s original words at their own timestamp.
+2. Choose **Ask another question** and **Why did Mumma keep watching?** You can hear her describe watching the road. She never says why. Edit the question for your next call, then copy it or use the device’s share menu. These controls share only the question text.
+3. Select **Back to story** to return to the closing question. Choose **Keep going** and listen to the daughter’s full ending. **More questions** now includes **Did I look back?** If you made a guess, **View comparison** now lets you **Read both endings**.
 
-The bus story has [eight reviewed questions](web/src/ask/busQuestions.ts) in English, Hindi and Hinglish. Seven are available after Papa’s ending alone. Every excerpt comes from the released recordings. A question can have no matching excerpt. Selecting a saved question makes no API request.
+The train story has [eight reviewed questions](web/src/ask/exampleQuestions.ts) in English, Hindi and Hinglish. Seven are available after Mumma’s ending alone. Every excerpt comes from the released recordings. A question can have no matching excerpt. Selecting a saved question makes no API request.
 
 ### Live search
 
@@ -53,15 +53,15 @@ These checks verify the source and timing of a clip. The model can still miss a 
 
 ### Why two clocks matter
 
-Papa tells the same three events in the opposite order. Each match connects two spans of speech on independent timelines.
+Mumma tells the same three events in the opposite order. Each match connects two spans of speech on independent timelines.
 
-| Shared moment | Daughter’s recording | Papa’s recording |
+| Shared moment | Daughter’s recording | Mumma’s recording |
 | --- | ---: | ---: |
-| Petrol | 4.958 s | 10.549 s |
-| Maggi | 15.898 s | 6.562 s |
-| The jacket | 17.900 s | 1.444 s |
+| The tiffin | 5.980 s | 22.330 s |
+| The auto | 24.580 s | 13.290 s |
+| The shawl | 32.770 s | 3.392 s |
 
-One narrator performed both roles in Hindi and English for this **preprocessed example**. Sarvam supplied word timings, both separation points, the Maggi match and draft English captions. We checked the audio, matched the petrol and jacket passages by hand using the timed words, edited the captions and wrote the closing question. The [reviewed story](web/public/example/story.json) and two approved recordings ship with the site. Replay uses the loaded audio and makes no model calls.
+Two speakers recorded this **dramatized example** in Hinglish. Sarvam supplied word timings, proposed both goodbye points and a shawl match, and generated draft English captions. We checked the recordings, corrected the Hindi transcript and captions, adjusted the clip boundaries and matched the tiffin and auto passages by hand. We also wrote the closing question. The [reviewed story](web/public/example/story.json) and two approved recordings ship with the site. Replay uses the loaded audio and makes no model calls.
 
 ## Create a private story
 

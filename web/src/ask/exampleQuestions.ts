@@ -10,47 +10,47 @@ type ReviewedQuestion = Pick<AskResult, 'status' | 'followUpTarget'> & {
   needsBothEndings?: boolean
 }
 
-// Reviewed against the two recordings in the bus-v1 release. Word IDs are
+// Reviewed against the two recordings in the train-v1 release. Word IDs are
 // inclusive and local to each role. No copied transcripts or playback clocks.
 const questions: ReviewedQuestion[] = [
   {
-    id: 'jacket', question: 'What happened with the jacket?',
+    id: 'shawl', question: 'What happened with the shawl?',
     status: 'answered', followUpTarget: null,
-    evidence: [['me', 45, 62, 'answer'], ['parent', 0, 12, 'answer']],
+    evidence: [['me', 95, 114, 'answer'], ['parent', 8, 36, 'answer']],
   },
   {
-    id: 'after', question: 'What did Papa do after the bus left?',
+    id: 'after', question: 'Where did Mumma go after I left?',
     status: 'answered', followUpTarget: null,
-    evidence: [['parent', 46, 60, 'answer']],
+    evidence: [['parent', 104, 124, 'answer']],
   },
   {
-    id: 'waving', question: 'Why did Papa keep waving?',
+    id: 'watching', question: 'Why did Mumma keep watching?',
     status: 'unanswered', followUpTarget: 'parent',
-    evidence: [['parent', 61, 88, 'context']],
+    evidence: [['parent', 118, 134, 'context']],
   },
   {
-    id: 'food', question: 'बस स्टैंड पर दोनों ने क्या खाया?',
+    id: 'food', question: 'टिफ़िन में क्या था?',
     status: 'answered', followUpTarget: null,
-    evidence: [['me', 28, 44, 'answer'], ['parent', 13, 23, 'answer']],
+    evidence: [['me', 17, 42, 'answer'], ['parent', 61, 84, 'answer']],
   },
   {
-    id: 'petrol', question: 'Petrol ke liye kab ruke the?',
+    id: 'auto', question: 'Auto wala kya kar raha tha?',
     status: 'answered', followUpTarget: null,
-    evidence: [['me', 7, 19, 'answer'], ['parent', 24, 35, 'answer']],
+    evidence: [['me', 69, 94, 'answer'], ['parent', 37, 60, 'answer']],
   },
   {
-    id: 'flyover', question: 'How far did Papa follow the bus, and why?',
+    id: 'balcony', question: 'Where did Mumma stand, and for how long?',
     status: 'partial', followUpTarget: 'parent',
-    evidence: [['parent', 46, 60, 'answer']],
+    evidence: [['parent', 104, 124, 'answer']],
   },
   {
-    id: 'colour', question: 'What colour was the jacket?',
+    id: 'colour', question: 'What colour was the shawl?',
     status: 'unanswered', followUpTarget: 'both', evidence: [],
   },
   {
-    id: 'outside', question: 'Did she look outside after boarding?',
+    id: 'look-back', question: 'Did I look back?',
     status: 'answered', followUpTarget: null, needsBothEndings: true,
-    evidence: [['me', 73, 92, 'answer']],
+    evidence: [['me', 132, 164, 'answer']],
   },
 ]
 
@@ -78,7 +78,7 @@ export function reviewedQuestion(saved: ReturnType<ExampleQuestions> | undefined
 
 // Bind only to the public release loaded by loadRelease. The caller selects
 // from a page of suggestions. There is no free-text fallback or model request.
-export function prepareBusQuestions(source: PairResult): ExampleQuestions {
+export function prepareTrainQuestions(source: PairResult): ExampleQuestions {
   return (current, scope) => {
     if (!scope || current.takes !== source.takes) return null
     const available: Suggestion[] = []

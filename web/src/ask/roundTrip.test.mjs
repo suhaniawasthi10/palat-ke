@@ -2,12 +2,12 @@ import { readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
 import { EvidenceError, parseQuestion, resolveSelection, searchSegments } from '../../../server/ask.mjs'
 import { parseRelease } from '../example'
-import { prepareBusQuestions } from './busQuestions'
+import { prepareTrainQuestions } from './exampleQuestions'
 import { parseAskRequest, parseAskResult } from './contract'
 
 const manifest = JSON.parse(readFileSync(new URL('../../public/example/story.json', import.meta.url), 'utf8'))
 const source = parseRelease(manifest).result
-const questions = prepareBusQuestions(source)
+const questions = prepareTrainQuestions(source)
 
 // Simulate only the model's choice of segment IDs. The server must be able to
 // reconstruct every reviewed clip, and the browser must accept its JSON response.
@@ -32,7 +32,7 @@ it.each(['parent_ending', 'both_endings'])('round-trips reviewed questions throu
 it('rejects a later ending at both boundaries even if its clip is otherwise valid', () => {
   const selection = {
     status: 'answered', followUpTarget: null,
-    evidence: [{ speaker: 'me', role: 'answer', startSegmentId: 'me_73', endSegmentId: 'me_86' }],
+    evidence: [{ speaker: 'me', role: 'answer', startSegmentId: 'me_132', endSegmentId: 'me_156' }],
   }
   const response = resolveSelection(selection, searchSegments(source, 'both_endings'), source)
   expect(parseAskResult(response, source, 'both_endings')).toEqual(response)

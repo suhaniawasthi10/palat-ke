@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { AskResult, AskScope } from '../../../shared/ask'
 import type { Both, PairResult } from '../../../shared/types'
-import { reviewedQuestion, type ExampleQuestions } from './busQuestions'
+import { reviewedQuestion, type ExampleQuestions } from './exampleQuestions'
 import { parseAskRequest, parseAskResult } from './contract'
 import { Evidence } from './Evidence'
 import { ShareQuestion } from './ShareQuestion'

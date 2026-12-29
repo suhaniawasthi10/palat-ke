@@ -95,12 +95,12 @@ test('only the owner can search, cached answers are isolated by source and liste
 });
 
 test('example requests use only the approved story, ignoring private session cookies', async t => {
-  const model = t.mock.fn(async () => answer('me_45'));
+  const model = t.mock.fn(async () => answer('me_95'));
   const app = setup(t, {askModel: model});
   const {headers} = await upload(app);
   const result = await ask(app, {url: example, headers});
   assert.equal(result.statusCode, 200, result.body);
-  assert.equal(result.json().passages[0].startSeconds, 17.9);
+  assert.equal(result.json().passages[0].startSeconds, 32.77);
   const segments = model.mock.calls[0].arguments[1];
   assert.ok(!segments.some(s => s.speaker === 'me' && s.ending));
   assert.ok(segments.some(s => s.speaker === 'parent' && s.ending));

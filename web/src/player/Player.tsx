@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react'
 import type { Both, PairResult, Side } from '../../../shared/types'
-import type { ExampleQuestions } from '../ask/busQuestions'
+import type { ExampleQuestions } from '../ask/exampleQuestions'
 import { exampleSearch, sameSearchCuts, type MemorySearch } from '../ask/search'
 import { AskMemory } from '../ask/AskMemory'
 import { browserAudio } from './audio'

@@ -4,7 +4,7 @@ import { parseJob } from './job.ts'
 import { decodeRecording } from './import/recording.ts'
 import { applyReview, initialReview, sides } from './player/review.ts'
 import { heardPhrase, type Question } from './player/question.ts'
-import { prepareBusQuestions, type ExampleQuestions } from './ask/busQuestions.ts'
+import { prepareTrainQuestions, type ExampleQuestions } from './ask/exampleQuestions.ts'
 
 const label = z.string().trim().min(1).max(48)
 const metadata = z.strictObject({
@@ -83,7 +83,7 @@ export async function loadRelease(): Promise<Example | null> {
     const [me, parent] = await Promise.all([decodeRecording(meBytes), decodeRecording(parentBytes)])
     const buffers = { me, parent }
     if (sides.some(side => Math.abs(buffers[side].duration - result.takes[side].duration) > .05)) return null
-    const exampleQuestions = release.questionSet === 'bus-v1' ? prepareBusQuestions(result) : undefined
+    const exampleQuestions = release.questionSet === 'train-v1' ? prepareTrainQuestions(result) : undefined
     return { result, buffers, setting, people, exampleQuestions, names: { me: 'Your side', parent: otherSide },
       goodbye, question, momentNames: release.momentNames, description: release.narration ?? 'Recorded example' }
   } catch {

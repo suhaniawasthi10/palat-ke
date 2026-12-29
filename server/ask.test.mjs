@@ -23,15 +23,15 @@ test('questions accept only the trimmed text and an explicit listening scope', (
   }
 });
 
-test('the jacket exchange resolves on two clocks with only intact source captions', () => {
+test('the shawl exchange resolves on two clocks with only intact source captions', () => {
   const segments = searchSegments(story, scope);
-  const result = resolveSelection(selection([ref('me_45'), ref('parent_0')]), segments, story);
+  const result = resolveSelection(selection([ref('me_95'), ref('parent_8')]), segments, story);
   assert.equal(result.coverage, 'both');
   assert.deepEqual(result.passages.map(p => [p.speaker, p.wordIds, p.startSeconds, p.endSeconds]), [
-    ['me', [45, 62], 17.9, 23.629], ['parent', [0, 12], 1.444, 6.082],
+    ['me', [95, 114], 32.77, 39.32], ['parent', [8, 36], 3.392, 13.04],
   ]);
   for (const p of result.passages) {
-    assert.match(p.transcript, /जैकेट/);
+    assert.match(p.transcript, /शॉल/);
     assert.ok(p.captions.length);
     assert.deepEqual(p.captions, story.captions[p.speaker].filter(c =>
       c.start >= p.startSeconds && c.end <= p.endSeconds));
@@ -40,11 +40,11 @@ test('the jacket exchange resolves on two clocks with only intact source caption
 
 test('one-sided, partial and absent answers count direct evidence only', () => {
   const segments = searchSegments(story, scope);
-  const context = ref('parent_46', 'parent_53', 'context');
+  const context = ref('parent_104', 'parent_118', 'context');
   for (const [model, coverage] of [
-    [selection([ref('me_20')]), 'me'],
-    [selection([ref('parent_46', 'parent_53')]), 'parent'],
-    [selection([ref('me_39'), context], 'partial', 'parent'), 'me'],
+    [selection([ref('me_49')]), 'me'],
+    [selection([ref('parent_104', 'parent_118')]), 'parent'],
+    [selection([ref('me_69'), context], 'partial', 'parent'), 'me'],
     [selection([context], 'unanswered', 'parent'), 'none'],
     [selection([], 'unanswered', 'both'), 'none'],
     [selection([], 'out_of_scope'), 'none'],
@@ -95,9 +95,9 @@ test('reject invented content, wrong speakers, invalid roles, reversed and overl
   for (const invalid of [
     null, {...selection([a]), quote: 'invented'}, selection([null]), selection([{...a, startSeconds: 1}]),
     selection([{...a, speaker: 'parent'}]), selection([{...a, role: 'guess'}]), selection([ref('other_0')]),
-    selection([ref('me_999')]), selection([ref('me_0', 'parent_0')]), selection([ref('me_7', 'me_0')]),
-    selection([ref('me_0', 'me_7'), ref('me_7')]), selection([ref('me_7'), a]),
-    selection([a, ref('me_7'), ref('me_20')]), selection([ref('me_73')]),
+    selection([ref('me_999')]), selection([ref('me_0', 'parent_0')]), selection([ref('me_17', 'me_0')]),
+    selection([ref('me_0', 'me_17'), ref('me_17')]), selection([ref('me_17'), a]),
+    selection([a, ref('me_17'), ref('me_49')]), selection([ref('me_132')]),
     selection([], 'partial'), selection([a], 'unanswered'), selection([a], 'answered', 'both'),
     selection([a], 'out_of_scope'), selection([], 'needs_clarification', 'parent'), selection([], 'unknown'),
   ]) {
@@ -153,31 +153,31 @@ test('truncation, missing choices and prose are verification failures, never a n
     message: {content: JSON.stringify(selection([], 'unanswered'))}}];
   mockChat(t, () => choices.pop());
   const segments = searchSegments(story, scope);
-  while (choices.length) await assert.rejects(selectEvidence('What colour was my jacket?', segments), EvidenceError);
+  while (choices.length) await assert.rejects(selectEvidence('What colour was my shawl?', segments), EvidenceError);
 });
 
-test('a fenced model reply resolves the two conflicting accounts with no hidden captions', async t => {
+test('a fenced model reply resolves the two accounts in reverse order with no hidden captions', async t => {
   const segments = searchSegments(story, scope);
-  const both = selection([ref('me_7'), ref('parent_24')]);
+  const both = selection([ref('me_17'), ref('parent_61')]);
   mockChat(t, messages => {
     const {passages} = JSON.parse(messages[1].content);
-    assert.match(passages.find(p => p.id === 'me_7').english, /Halfway/);
-    assert.match(passages.find(p => p.id === 'parent_24').english, /as soon as we left/);
-    assert.doesNotMatch(messages[1].content, /earphones|till morning/);
+    assert.match(passages.find(p => p.id === 'me_17').english, /steel tiffin/);
+    assert.match(passages.find(p => p.id === 'parent_61').english, /go hungry/);
+    assert.doesNotMatch(messages[1].content, /earphones|look back/);
     return {finish_reason: 'stop', message: {content: '```json\n' + JSON.stringify(both) + '\n```'}};
   });
-  const model = await selectEvidence('petrol ke liye kab ruke the?', segments);
+  const model = await selectEvidence('tiffin mein kya tha?', segments);
   const result = resolveSelection(model, segments, story);
   assert.equal(result.coverage, 'both');
-  assert.deepEqual(result.passages.map(p => p.wordIds), [[7, 19], [24, 35]]);
+  assert.deepEqual(result.passages.map(p => p.wordIds), [[17, 42], [61, 84]]);
 });
 
 test('fences cannot smuggle prose, extra objects, hidden references or invented evidence', async t => {
   const segments = searchSegments(story, scope);
   const wrap = value => '```json\n' + JSON.stringify(value) + '\n```';
-  const valid = wrap(selection([ref('me_7')]));
+  const valid = wrap(selection([ref('me_17')]));
   const replies = ['Answer: ' + valid, valid + ' trailing', valid + valid,
-    wrap(selection([ref('me_73')])), wrap({...selection([ref('me_7')]), quote: 'invented'})];
+    wrap(selection([ref('me_132')])), wrap({...selection([ref('me_17')]), quote: 'invented'})];
   mockChat(t, () => ({finish_reason: 'stop', message: {content: replies.shift()}}));
   for (let i = 0; i < 5; i++) {
     await assert.rejects(async () => {
