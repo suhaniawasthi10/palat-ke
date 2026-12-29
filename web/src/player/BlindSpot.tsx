@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { PairResult } from '../../../shared/types'
 import { Capture } from '../import/capture'
-import { endingLines, type Guess, type Line } from './blindSpot.ts'
+import { endingLines, type Guess, type Line } from './blindSpotLines'
 
 function focusHeading(heading: HTMLHeadingElement | null) {
   heading?.focus()
@@ -244,9 +244,10 @@ type Threads3Props = {
   heardBoth: boolean
   guess: Exclude<Guess, { kind: 'skipped' }>
   paused: boolean
+  onPlayGuess?: () => void
 }
 
-export function Threads3({ result, guess, paused, heardBoth }: Threads3Props) {
+export function Threads3({ result, guess, paused, heardBoth, onPlayGuess }: Threads3Props) {
   const [view, setView] = useState<'imagined' | 'real'>('imagined')
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const myLines = useMemo(() => heardBoth ? endingLines(result, 'me') : [], [result, heardBoth])
@@ -301,7 +302,7 @@ export function Threads3({ result, guess, paused, heardBoth }: Threads3Props) {
               {guess.kind === 'text' ? (
                 <blockquote>{guess.text}</blockquote>
               ) : (
-                <audio ref={audioRef} controls src={guess.url} aria-label="Your recorded guess" />
+                <audio ref={audioRef} controls src={guess.url} aria-label="Your recorded guess" onPlay={onPlayGuess} />
               )}
             </div>
           ) : (

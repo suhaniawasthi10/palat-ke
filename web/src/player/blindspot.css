@@ -2,6 +2,18 @@
   max-width: 680px;
 }
 
+/* Use an opacity-only reveal so #guess-heading can receive focus immediately on mount. */
+@media (prefers-reduced-motion: no-preference) {
+  .after .guess-card {
+    animation: guessFade .25s ease-out;
+  }
+}
+
+@keyframes guessFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
 .guess-card h2 {
   font-size: clamp(28px, min(4.2vw, 6.2svh), 58px);
   margin: 20px auto 26px;

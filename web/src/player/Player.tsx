@@ -5,8 +5,8 @@ import { exampleSearch, sameSearchCuts, type MemorySearch } from '../ask/search'
 import { AskMemory } from '../ask/AskMemory'
 import { browserAudio } from './audio'
 import { CallQuestion, Goodbye } from './Goodbye'
-import { GuessScreen, Threads3 } from './BlindSpot.tsx'
-import { needsGuess, type Guess } from './blindSpot.ts'
+import { GuessScreen, Threads3 } from './BlindSpot'
+import { needsGuess, type Guess } from './blindSpotLines'
 import { clock, Duet } from './Duet'
 import { Playback } from './playback'
 import type { Question } from './question'
@@ -220,8 +220,15 @@ function Listening({ result, buffers, names, paused, setting, entry, goodbye, qu
           playing={playing}
           error={error}
           onChoose={choose}
-          threads={showThreads ? <Threads3 result={result} guess={guess} heardBoth={scope === 'both_endings'}
-            paused={Boolean(paused || memoryOpen)} /> : undefined}
+          threads={showThreads ? (
+            <Threads3
+              result={result}
+              guess={guess}
+              heardBoth={scope === 'both_endings'}
+              paused={Boolean(paused || memoryOpen || playing)}
+              onPlayGuess={() => player.pause()}
+            />
+          ) : undefined}
         />
       </>
     )
