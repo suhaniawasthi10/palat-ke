@@ -4,26 +4,23 @@
 
 Sarvam Year-End Hackathon 2026 · Call Family More
 
+**[Open Palat Ke](https://palat-ke.vercel.app/)** · [Jump to goodbye](https://palat-ke.vercel.app/?example=goodbye) · [Create your own story](https://palat-ke.vercel.app/?create)
+
 You were late for the train. Mumma fixed your shawl as you got into the auto. What did she do after you left?
 
 Palat Ke lets two people tell the same goodbye separately, in their own words. Listen to one recording, switch to the other at a shared moment, then return to the exact point you left. When the two people part, choose whose story to follow. Take one question from what you heard into your next call.
+
+**Each person can speak a different language.** You might tell your side in Tamil while your mother tells hers in Marathi. You’ll hear both original voices, with [English captions where available](#recording-in-different-languages).
 
 ![The shawl comes up 32.77 seconds into the daughter’s recording and 3.39 seconds into Mumma’s. The player shows both clocks, the English caption and a button to switch sides.](docs/listening.jpg)
 
 ## Try the 7 AM train
 
-The example runs in your browser with **no API key, microphone or backend**. Use Node.js 22.12+ and npm. From the repository root, run
-
-```sh
-npm ci --prefix web
-npm run dev --prefix web
-```
-
-Open [Palat Ke on localhost](http://localhost:5173/).
+[Open the live app](https://palat-ke.vercel.app/). The preprocessed Hinglish story and saved questions run in your browser without an API key, microphone or backend.
 
 1. Select **Play example**. A daughter is rushing to catch her train. Listen for the tiffin Mumma packs in her bag.
 2. Tap **The shawl** below the waveforms, then **Hear Mumma’s side**. You can also drag the divider left or focus it and press the left arrow. Listen to the end of her excerpt to return automatically.
-3. At goodbye, **Keep going** follows the daughter. **Turn back** follows Mumma. You can also [jump straight to goodbye](http://localhost:5173/?example=goodbye).
+3. At goodbye, **Keep going** follows the daughter. **Turn back** follows Mumma. You can also [jump straight to goodbye](https://palat-ke.vercel.app/?example=goodbye).
 
 ### Blind Spot
 
@@ -45,7 +42,7 @@ The train story has [eight reviewed questions](web/src/ask/exampleQuestions.ts) 
 
 ### Live search
 
-With the [API running](#create-a-private-story), select **Ask your own question** in the example or type directly in a processed private story. Ask up to 300 characters. In the example, a match to a saved question opens the labeled, reviewed result on Enter. Choose **Search live with Sarvam instead** to request a fresh search.
+Select **Ask your own question** in the example or type directly in a processed private story. Ask up to 300 characters. In the example, a match to a saved question opens the labeled, reviewed result on Enter. Choose **Search live with Sarvam instead** to request a fresh search.
 
 The browser sends the question and which endings are available. The server sends Sarvam 105B the question, eligible transcript passages and available English captions. Audio and Blind Spot guesses stay out of search requests. The model selects passage IDs and classifies the answer. The server reconstructs excerpts from the timed words, and the browser checks them again before playback.
 
@@ -65,14 +62,19 @@ Two speakers recorded this **dramatized example** in Hinglish. Sarvam supplied w
 
 ## Create a private story
 
-For live processing, install FFmpeg on your PATH and put `SARVAM_API_KEY` in a local `.env` file at the repository root. Keep the frontend running and start the API in a second terminal from the same root.
+[Create your own story](https://palat-ke.vercel.app/?create) on the live site. Take turns recording or importing a voice note. Each person should describe where they last saw the other and what happened next. Aim for 45–90 seconds each.
 
-```sh
-npm ci --prefix server
-node --env-file=.env server/index.mjs
-```
+Each speaker reviews and approves their own recording. **Process recordings** uploads both files to the server for processing with Sarvam. Processing and live searches use the host’s Sarvam credits.
 
-Choose **Create your own**. Each person records or imports their own account of where they last saw the other and what happened next. Each reviews and approves their own take. **Process recordings** uploads the pair and uses Sarvam credits. Live searches in either story can use additional credits.
+### Recording in different languages
+
+Record or import a voice note in any language. You can also mix languages within a recording, as the daughter and Mumma do in the Hinglish demo. There’s no language selector.
+
+- **Transcription.** Palat Ke asks [Saaras v4](https://docs.sarvam.ai/api/api-guides-tutorials/speech-to-text/how-to/specify-language-codes) to detect the language of each recording independently. The model supports 22 Indian languages and English. Outside that coverage, transcription and matching may fail.
+- **English captions.** Palat Ke keeps English speech in English and [translates captions](server/translate.mjs) from Bengali, Gujarati, Hindi, Kannada, Malayalam, Marathi, Odia, Punjabi, Tamil and Telugu. Captions can be missing or inaccurate, especially when speakers switch languages.
+- **Playback.** Switching sides plays the other person’s original recording. You can turn captions off with **CC**.
+
+### How Sarvam processes a pair
 
 | Stage | What happens |
 | --- | --- |
@@ -83,11 +85,29 @@ Choose **Create your own**. Each person records or imports their own account of 
 
 If a goodbye is missing, choose **Set goodbye points** and select the last shared word in each unfinished recording. Preview the audio on either side of the slash, then **Apply changes**. Both endings work even when there are no shared moments.
 
-During playback, **Review moments** lets you listen to proposed matches, reject a mismatch and move either goodbye. In the example, use the sliders icon beside the shared moments. Edits stay in the browser. Live search requires both original verified goodbye points, so changing either point disables it until you restore the original pair. Mixed-language captions can contain errors or gaps.
+During playback, **Review moments** lets you listen to proposed matches, reject a mismatch and move either goodbye. In the example, use the sliders icon beside the shared moments. Edits stay in the browser. Live search requires both original verified goodbye points, so changing either point disables it until you restore the original pair.
 
-### Privacy and hosting
+## Run locally
 
-- Private sessions stay in the current tab. Refreshing can lose recordings made in the browser. Imported originals stay on the device.
+For the bundled example, use Node.js 22.12+ and npm. From the repository root, run
+
+```sh
+npm ci --prefix web
+npm run dev --prefix web
+```
+
+Open [Palat Ke on localhost](http://localhost:5173/).
+
+For private stories and live search, install FFmpeg on your PATH and put `SARVAM_API_KEY` in a local `.env` file at the repository root. Keep the frontend running and start the API in a second terminal from the same root.
+
+```sh
+npm ci --prefix server
+node --env-file=.env server/index.mjs
+```
+
+## Privacy and hosting
+
+- Recordings stay in the current tab until you choose **Process recordings**. Refreshing can lose recordings made in the browser. Processing uploads a copy of each recording and leaves imported files unchanged on your device.
 - The server keeps private jobs in memory for 30 minutes, including up to eight successful searches per job. **Clear session** cancels pending searches and requests deletion of the job. This does not revoke data already sent to Sarvam. The app does not cache public searches.
 - Local development on loopback has no cumulative recording cap by default. Production defaults to 10 pairs per process. Set `MAX_LIVE_JOBS=unlimited` to remove this cap, a positive integer to change it, or `0` to disable both paid paths. Live searches have [separate rate limits](server/README.md#ask-the-memory). Public uploads and searches can exhaust Sarvam credits.
 - For a hosted site, serve `web/dist` over HTTPS and route `/api` on the same origin to the Node server. Keep the key server-side. Vite’s development proxy only runs locally. The public example works without a live API.
