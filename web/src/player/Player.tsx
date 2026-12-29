@@ -5,8 +5,8 @@ import { exampleSearch, sameSearchCuts, type MemorySearch } from '../ask/search'
 import { AskMemory } from '../ask/AskMemory'
 import { browserAudio } from './audio'
 import { CallQuestion, Goodbye } from './Goodbye'
-import { GuessScreen, Threads3 } from './BlindSpot'
-import { needsGuess, type Guess } from './blindSpotLines'
+import { GuessScreen, RevealScreen } from './BlindSpot'
+import { needsGuess, revealGuess, type Guess } from './blindSpotLines'
 import { clock, Duet } from './Duet'
 import { Playback } from './playback'
 import type { Question } from './question'
@@ -116,6 +116,7 @@ function Listening({ result, buffers, names, paused, setting, entry, goodbye, qu
   const [captions, setCaptions] = useState(true)
   const [guess, setGuess] = useState<Guess | null>(null)
   const [asking, setAsking] = useState(false)
+  const [revealSeen, setRevealSeen] = useState(false)
   const [memoryOpen, setMemoryOpen] = useState(false)
   const memoryButton = useRef<HTMLButtonElement>(null)
   const pendingRevokes = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map())
@@ -193,8 +194,15 @@ function Listening({ result, buffers, names, paused, setting, entry, goodbye, qu
   }
   if (atGoodbye) return <Goodbye player={player} otherSide={names.parent} label={goodbye} onChoose={choose} />
   if (question) {
+    const prediction = revealGuess(guess, side, scope, revealSeen)
+    if (prediction) {
+      return (
+        <RevealScreen result={result} buffers={buffers} guess={prediction} otherSide={names.parent}
+          heardBoth={scope === 'both_endings'} paused={Boolean(paused)}
+          onContinue={() => setRevealSeen(true)} />
+      )
+    }
     const canAsk = !!scope && !!(savedQuestions || search)
-    const showThreads = scope && side === 'parent' && guess !== null && guess.kind !== 'skipped'
     return (
       <>
         {memoryOpen && canAsk && (
@@ -220,15 +228,6 @@ function Listening({ result, buffers, names, paused, setting, entry, goodbye, qu
           playing={playing}
           error={error}
           onChoose={choose}
-          threads={showThreads ? (
-            <Threads3
-              result={result}
-              guess={guess}
-              heardBoth={scope === 'both_endings'}
-              paused={Boolean(paused || memoryOpen || playing)}
-              onPlayGuess={() => player.pause()}
-            />
-          ) : undefined}
         />
       </>
     )

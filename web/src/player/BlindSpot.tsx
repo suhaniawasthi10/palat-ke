@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { PairResult } from '../../../shared/types'
+import type { Both, PairResult } from '../../../shared/types'
+import { useClipPreview } from './useClipPreview'
 import { Capture } from '../import/capture'
 import { endingLines, type Guess, type Line } from './blindSpotLines'
 
@@ -239,80 +240,79 @@ function ThreadLines({ lines, language }: { lines: Line[], language: string }) {
   )
 }
 
-type Threads3Props = {
+type RevealProps = {
   result: PairResult
+  buffers: Both<AudioBuffer>
+  otherSide: string
   heardBoth: boolean
   guess: Exclude<Guess, { kind: 'skipped' }>
   paused: boolean
-  onPlayGuess?: () => void
+  onContinue: () => void
 }
 
-export function Threads3({ result, guess, paused, heardBoth, onPlayGuess }: Threads3Props) {
-  const [view, setView] = useState<'imagined' | 'real'>('imagined')
-  const audioRef = useRef<HTMLAudioElement | null>(null)
-  const myLines = useMemo(() => heardBoth ? endingLines(result, 'me') : [], [result, heardBoth])
+export function RevealScreen({ result, buffers, otherSide, heardBoth, guess, paused, onContinue }: RevealProps) {
+  const voice = useRef<HTMLAudioElement>(null)
+  const { playing, toggle, stop, failed } = useClipPreview(buffers)
   const theirLines = useMemo(() => endingLines(result, 'parent'), [result])
+  const myLines = useMemo(() => heardBoth ? endingLines(result, 'me') : [], [result, heardBoth])
+  const cut = result.proposal.split.parent
+  const opening = theirLines[0]
+  const quote = opening?.en?.trim() || opening?.original
 
   useEffect(() => {
-    if (paused) audioRef.current?.pause()
-  }, [paused])
-
-  useEffect(() => {
-    const audio = audioRef.current
+    const audio = voice.current
     return () => { audio?.pause() }
-  }, [view])
+  }, [])
+
+  useEffect(() => {
+    if (paused) {
+      voice.current?.pause()
+      stop()
+    }
+  }, [paused, stop])
+
+  function replay() {
+    if (!cut) return
+    voice.current?.pause()
+    toggle('ending', 'parent', cut.resumeSeconds, result.takes.parent.duration)
+  }
 
   return (
-    <div className="threads3" aria-label="Three threads after goodbye">
-      <svg className="threads3-graphic" viewBox="0 0 360 56" fill="none" aria-hidden="true">
-        <path stroke="var(--orange)" d="M180 8 C180 34 60 22 60 54" />
-        <path stroke="#ffe7ba" strokeDasharray="5 5" d="M180 8 L180 54" />
-        <path stroke="var(--blue)" d="M180 8 C180 34 300 22 300 54" />
-        <circle cx="180" cy="8" r="5" fill="var(--paper)" />
-      </svg>
+    <section className="after reveal" aria-labelledby="reveal-title">
+      <div className="reveal-body">
+        <h2 id="reveal-title" tabIndex={-1} ref={focusHeading}>You imagined</h2>
+        {guess.kind === 'text'
+          ? <blockquote dir="auto" className="reveal-guess">“{guess.text}”</blockquote>
+          : <audio ref={voice} controls src={guess.url} aria-label="Your recorded guess" onPlay={stop} />}
 
-      <div className="threads3-grid">
-        <article className="thread-card me">
-          <h3>What you remembered</h3>
-          {heardBoth ? <ThreadLines lines={myLines} language={result.takes.me.language} />
-            : <p className="thread-original">Choose Keep going and listen to the end to compare your side.</p>}
-        </article>
+        <svg className="reveal-threads" viewBox="0 0 360 48" fill="none" aria-hidden="true">
+          <path stroke="#ffe7ba" strokeDasharray="4 5" d="M1 12C85 12 113 46 180 24S277 10 359 34" />
+          <path stroke="var(--blue)" d="M1 34C91 34 121 1 180 24S266 41 359 12" />
+          <circle cx="180" cy="24" r="4" fill="var(--paper)" />
+        </svg>
 
-        <article className={'thread-card ' + (view === 'real' ? 'parent' : 'imagined')}>
-          <div className="threads3-toggle" role="group" aria-label="Compare what you imagined and what they remember">
-            <button
-              type="button"
-              aria-pressed={view === 'imagined'}
-              onClick={() => setView('imagined')}
-            >
-              What you imagined
-            </button>
-            <button
-              type="button"
-              aria-pressed={view === 'real'}
-              onClick={() => setView('real')}
-            >
-              What they remember
-            </button>
-          </div>
-
-          {view === 'imagined' ? (
-            <div className="thread-guess">
-              <h3>What you imagined</h3>
-              {guess.kind === 'text' ? (
-                <blockquote>{guess.text}</blockquote>
-              ) : (
-                <audio ref={audioRef} controls src={guess.url} aria-label="Your recorded guess" onPlay={onPlayGuess} />
-              )}
-            </div>
-          ) : (
-            <div>
-              <h3>What they remember</h3>
+        <h3>{otherSide}</h3>
+        {quote && <blockquote dir="auto" className="reveal-quote">“{quote}”</blockquote>}
+        <div className="reveal-tools">
+          {cut && <button className="quiet" onClick={replay}>
+            <span aria-hidden="true">{playing ? '■' : '▶'}</span>
+            {playing ? 'Stop replay' : 'Hear it again'}
+          </button>}
+          <details>
+            <summary>{heardBoth ? 'Read both endings' : 'Read transcript'}</summary>
+            <div className="reveal-transcript">
+              {heardBoth && <h4>{otherSide}</h4>}
               <ThreadLines lines={theirLines} language={result.takes.parent.language} />
+              {heardBoth && <>
+                <h4>Your side</h4>
+                <ThreadLines lines={myLines} language={result.takes.me.language} />
+              </>}
             </div>
-          )}
-        </article>
+          </details>
+        </div>
+        {failed && <p role="alert">Couldn’t replay this ending. Try again or read the transcript.</p>}
+        <button className="copy" onClick={onContinue}>Continue <span aria-hidden="true">→</span></button>
       </div>
-    </div>
+    </section>
   )
 }

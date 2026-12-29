@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Cue, PairResult, Word } from '../../../shared/types'
-import { endingLines, needsGuess } from './blindSpotLines'
+import { endingLines, needsGuess, revealGuess } from './blindSpotLines'
 
 function word(id: number, text: string, start: number | null, end: number | null, usable?: false): Word {
   return usable === false ? { id, text, start, end, usable: false } : { id, text, start, end }
@@ -39,6 +39,30 @@ describe('needsGuess', () => {
     expect(needsGuess('parent', { kind: 'voice', url: 'blob:local' })).toBe(false)
     expect(needsGuess('parent', { kind: 'skipped' })).toBe(false)
     expect(needsGuess('me', { kind: 'skipped' })).toBe(false)
+  })
+})
+
+describe('Blind Spot reveal', () => {
+  const text = { kind: 'text', text: 'He walked home.' } as const
+  const voice = { kind: 'voice', url: 'blob:local' } as const
+
+  it('shows either prediction on Turn back regardless of which path played first', () => {
+    for (const guess of [text, voice]) {
+      expect(revealGuess(guess, 'parent', 'parent_ending', false)).toBe(guess)
+      expect(revealGuess(guess, 'parent', 'both_endings', false)).toBe(guess)
+    }
+  })
+
+  it('never interrupts Keep going, a skipped guess or a replay after Continue', () => {
+    expect(revealGuess(text, 'me', 'both_endings', false)).toBeNull()
+    expect(revealGuess(null, 'parent', 'parent_ending', false)).toBeNull()
+    expect(revealGuess({ kind: 'skipped' }, 'parent', 'both_endings', false)).toBeNull()
+    expect(revealGuess(voice, 'parent', 'parent_ending', true)).toBeNull()
+  })
+
+  it('withholds the comparison until playback unlocks the ending', () => {
+    expect(revealGuess(text, 'parent', null, false)).toBeNull()
+    expect(revealGuess(voice, 'parent', null, false)).toBeNull()
   })
 })
 

@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { Both, Cut, PairResult, Side, TimedTake } from '../../../shared/types'
-import { browserAudio, type Running } from './audio'
+import { useClipPreview } from './useClipPreview'
 import { applyReview, choices, sides, validLinks, type Review } from './review'
 
 type Props = {
@@ -28,56 +28,20 @@ function context(take: TimedTake, cut: Cut) {
   return seconds(cut.stopSeconds) + ' · ' + phrase(Math.max(0, end - 2), end + 1) + '  /  ' + phrase(start, start + 2)
 }
 
-function usePreview(buffers: Both<AudioBuffer>) {
-  const audio = useMemo(() => browserAudio(buffers), [buffers])
-  const current = useRef<Running | null>(null)
-  const [playing, setPlaying] = useState<string>()
-  const [failed, setFailed] = useState(false)
-
-  useEffect(() => () => {
-    current.current?.stop()
-    current.current = null
-    audio.close()
-  }, [audio])
-
-  function stop() {
-    current.current?.stop()
-    current.current = null
-    setPlaying(undefined)
-    setFailed(false)
-  }
+export function ReviewDialog({ source, buffers, names, saved, onCancel, onApply }: Props) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const [draft, setDraft] = useState(saved)
+  const { playing, toggle, stop, failed } = useClipPreview(buffers)
 
   function preview(key: string, side: Side, from: number, to: number, label: string) {
     const active = key === playing
-    function toggle() {
-      stop()
-      if (active) return
-      try {
-        const finish = (error: boolean) => {
-          if (current.current !== running) return
-          stop()
-          setFailed(error)
-        }
-        const running = audio.start(side, from, to, () => finish(false), () => finish(true))
-        current.current = running
-        setPlaying(key)
-      } catch {
-        setFailed(true)
-      }
-    }
     return (
-      <button className="listen-clip" aria-pressed={active} onClick={toggle}>
+      <button className="listen-clip" aria-pressed={active} onClick={() => toggle(key, side, from, to)}>
         <span aria-hidden="true">{active ? '■' : '▶'}</span> {label}
       </button>
     )
   }
-  return { preview, stop, failed }
-}
 
-export function ReviewDialog({ source, buffers, names, saved, onCancel, onApply }: Props) {
-  const dialog = useRef<HTMLDialogElement>(null)
-  const [draft, setDraft] = useState(saved)
-  const { preview, stop, failed } = usePreview(buffers)
   const links = validLinks(source)
   const story = applyReview(source, draft)
   const { split } = story.proposal

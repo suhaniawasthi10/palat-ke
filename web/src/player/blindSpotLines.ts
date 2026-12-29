@@ -1,4 +1,5 @@
 import type { PairResult, Side, Word } from '../../../shared/types'
+import type { AskScope } from '../../../shared/ask'
 import { validCut } from './review'
 
 export type Guess =
@@ -22,6 +23,13 @@ function isTimed(word: Word): word is Word & { start: number, end: number } {
 // Ask only for the other person's ending, and only once.
 export function needsGuess(side: Side, guess: Guess | null): boolean {
   return side === 'parent' && guess === null
+}
+
+// A seek can reach the closing screen without having heard the ending.
+// Reuse the player's completion scope and interrupt the story only once.
+export function revealGuess(guess: Guess | null, side: Side, scope: AskScope | null, seen: boolean) {
+  if (seen || !scope || side !== 'parent' || !guess || guess.kind === 'skipped') return null
+  return guess
 }
 
 export function endingLines(result: PairResult, side: Side): Line[] {
