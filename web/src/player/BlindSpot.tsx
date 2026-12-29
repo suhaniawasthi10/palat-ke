@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { PairResult } from '../../../shared/types'
 import { Capture } from '../import/capture'
-import { endingLines, type Guess, type Line } from './blindSpot.ts'
+import { endingLines, type Guess, type Line } from './blindSpotLines'
 
 function focusHeading(heading: HTMLHeadingElement | null) {
   heading?.focus()

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Cue, PairResult, Word } from '../../../shared/types'
-import { endingLines, needsGuess } from './blindSpot'
+import { endingLines, needsGuess } from './blindSpotLines'
 
 function word(id: number, text: string, start: number | null, end: number | null, usable?: false): Word {
   return usable === false ? { id, text, start, end, usable: false } : { id, text, start, end }
