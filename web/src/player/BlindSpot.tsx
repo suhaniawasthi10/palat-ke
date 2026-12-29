@@ -243,9 +243,10 @@ type Threads3Props = {
   result: PairResult
   guess: Exclude<Guess, { kind: 'skipped' }>
   paused: boolean
+  onPlayGuess?: () => void
 }
 
-export function Threads3({ result, guess, paused }: Threads3Props) {
+export function Threads3({ result, guess, paused, onPlayGuess }: Threads3Props) {
   const [view, setView] = useState<'imagined' | 'real'>('imagined')
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const myLines = useMemo(() => endingLines(result, 'me'), [result])
@@ -299,7 +300,7 @@ export function Threads3({ result, guess, paused }: Threads3Props) {
               {guess.kind === 'text' ? (
                 <blockquote>{guess.text}</blockquote>
               ) : (
-                <audio ref={audioRef} controls src={guess.url} aria-label="Your recorded guess" />
+                <audio ref={audioRef} controls src={guess.url} aria-label="Your recorded guess" onPlay={onPlayGuess} />
               )}
             </div>
           ) : (

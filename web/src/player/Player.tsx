@@ -188,7 +188,14 @@ function Listening({ result, buffers, names, paused, setting, entry, goodbye, qu
         playing={playing}
         error={error}
         onChoose={choose}
-        threads={showThreads ? <Threads3 result={result} guess={guess} paused={Boolean(paused)} /> : undefined}
+        threads={showThreads ? (
+          <Threads3
+            result={result}
+            guess={guess}
+            paused={Boolean(paused) || playing}
+            onPlayGuess={() => player.pause()}
+          />
+        ) : undefined}
       />
     )
   }
