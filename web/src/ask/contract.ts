@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import type { AskRequest, AskResult, AskScope, EvidencePassage } from '../../../shared/ask'
 import type { PairResult, Side } from '../../../shared/types'
-import { validCut } from '../player/review'
+import { validCut } from '../player/review.ts'
 
 const side = z.enum(['me', 'parent'])
 const seconds = z.number().nonnegative()

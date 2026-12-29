@@ -4,6 +4,7 @@ import { parseJob } from './job.ts'
 import { decodeRecording } from './import/recording.ts'
 import { applyReview, initialReview, sides } from './player/review.ts'
 import { heardPhrase, type Question } from './player/question.ts'
+import { prepareBusQuestions, type ExampleQuestions } from './ask/busQuestions.ts'
 
 const label = z.string().trim().min(1).max(48)
 const metadata = z.strictObject({
@@ -15,6 +16,7 @@ const metadata = z.strictObject({
   narration: label.optional(),
   momentLabels: z.array(label).max(3).optional(),
   question: z.string().trim().min(1).max(200),
+  questionSet: label.optional(),
   audio: z.strictObject({
     me: z.string().regex(/^me\.(wav|mp3|m4a|ogg|webm|flac)$/),
     parent: z.string().regex(/^parent\.(wav|mp3|m4a|ogg|webm|flac)$/),
@@ -32,6 +34,7 @@ export type Example = {
   momentNames?: ReadonlyMap<number, string>
   goodbye?: string
   question?: Question
+  exampleQuestions?: ExampleQuestions
 }
 
 // Validate the static package at build time and again at the browser boundary.
@@ -80,7 +83,8 @@ export async function loadRelease(): Promise<Example | null> {
     const [me, parent] = await Promise.all([decodeRecording(meBytes), decodeRecording(parentBytes)])
     const buffers = { me, parent }
     if (sides.some(side => Math.abs(buffers[side].duration - result.takes[side].duration) > .05)) return null
-    return { result, buffers, setting, people, names: { me: 'Your side', parent: otherSide },
+    const exampleQuestions = release.questionSet === 'bus-v1' ? prepareBusQuestions(result) : undefined
+    return { result, buffers, setting, people, exampleQuestions, names: { me: 'Your side', parent: otherSide },
       goodbye, question, momentNames: release.momentNames, description: release.narration ?? 'Recorded example' }
   } catch {
     return null
