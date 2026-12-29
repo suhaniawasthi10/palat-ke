@@ -247,10 +247,11 @@ type RevealProps = {
   heardBoth: boolean
   guess: Exclude<Guess, { kind: 'skipped' }>
   paused: boolean
+  revisiting: boolean
   onContinue: () => void
 }
 
-export function RevealScreen({ result, buffers, otherSide, heardBoth, guess, paused, onContinue }: RevealProps) {
+export function RevealScreen({ result, buffers, otherSide, heardBoth, guess, paused, revisiting, onContinue }: RevealProps) {
   const voice = useRef<HTMLAudioElement>(null)
   const { playing, toggle, stop, failed } = useClipPreview(buffers)
   const theirLines = useMemo(() => endingLines(result, 'parent'), [result])
@@ -278,7 +279,9 @@ export function RevealScreen({ result, buffers, otherSide, heardBoth, guess, pau
   }
 
   return (
-    <section className="after reveal" aria-labelledby="reveal-title">
+    <section className="after reveal" aria-labelledby="reveal-title" onKeyDown={event => {
+      if (revisiting && event.key === 'Escape') onContinue()
+    }}>
       <div className="reveal-body">
         <h2 id="reveal-title" tabIndex={-1} ref={focusHeading}>You imagined</h2>
         {guess.kind === 'text'
@@ -311,7 +314,9 @@ export function RevealScreen({ result, buffers, otherSide, heardBoth, guess, pau
           </details>
         </div>
         {failed && <p role="alert">Couldn’t replay this ending. Try again or read the transcript.</p>}
-        <button className="copy" onClick={onContinue}>Continue <span aria-hidden="true">→</span></button>
+        <button className="copy" onClick={onContinue}>
+          {revisiting ? 'Back to story' : <>Continue <span aria-hidden="true">→</span></>}
+        </button>
       </div>
     </section>
   )

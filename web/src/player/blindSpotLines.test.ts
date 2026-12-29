@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Cue, PairResult, Word } from '../../../shared/types'
-import { endingLines, needsGuess, revealGuess } from './blindSpotLines'
+import { endingLines, needsGuess, blindSpotComparison } from './blindSpotLines'
 
 function word(id: number, text: string, start: number | null, end: number | null, usable?: false): Word {
   return usable === false ? { id, text, start, end, usable: false } : { id, text, start, end }
@@ -46,23 +46,37 @@ describe('Blind Spot reveal', () => {
   const text = { kind: 'text', text: 'He walked home.' } as const
   const voice = { kind: 'voice', url: 'blob:local' } as const
 
-  it('shows either prediction on Turn back regardless of which path played first', () => {
+  it('shows the first Turn back reveal automatically in either path order', () => {
     for (const guess of [text, voice]) {
-      expect(revealGuess(guess, 'parent', 'parent_ending', false)).toBe(guess)
-      expect(revealGuess(guess, 'parent', 'both_endings', false)).toBe(guess)
+      expect(blindSpotComparison(guess, 'parent', 'parent_ending', false))
+        .toEqual({ guess, heardBoth: false, automatic: true })
+      expect(blindSpotComparison(guess, 'parent', 'both_endings', false))
+        .toEqual({ guess, heardBoth: true, automatic: true })
     }
   })
 
-  it('never interrupts Keep going, a skipped guess or a replay after Continue', () => {
-    expect(revealGuess(text, 'me', 'both_endings', false)).toBeNull()
-    expect(revealGuess(null, 'parent', 'parent_ending', false)).toBeNull()
-    expect(revealGuess({ kind: 'skipped' }, 'parent', 'both_endings', false)).toBeNull()
-    expect(revealGuess(voice, 'parent', 'parent_ending', true)).toBeNull()
+  it('reopens the original prediction on either side without another automatic reveal', () => {
+    for (const side of ['me', 'parent'] as const) {
+      for (const guess of [text, voice]) {
+        expect(blindSpotComparison(guess, side, 'both_endings', true))
+          .toEqual({ guess, heardBoth: true, automatic: false })
+      }
+    }
+  })
+
+  it('keeps the unheard ending hidden when revisiting after a seek', () => {
+    expect(blindSpotComparison(text, 'me', 'parent_ending', true))
+      .toEqual({ guess: text, heardBoth: false, automatic: false })
+  })
+
+  it('offers no comparison for absent or skipped predictions', () => {
+    expect(blindSpotComparison(null, 'parent', 'parent_ending', false)).toBeNull()
+    expect(blindSpotComparison({ kind: 'skipped' }, 'parent', 'both_endings', false)).toBeNull()
   })
 
   it('withholds the comparison until playback unlocks the ending', () => {
-    expect(revealGuess(text, 'parent', null, false)).toBeNull()
-    expect(revealGuess(voice, 'parent', null, false)).toBeNull()
+    expect(blindSpotComparison(text, 'parent', null, false)).toBeNull()
+    expect(blindSpotComparison(voice, 'parent', null, false)).toBeNull()
   })
 })
 

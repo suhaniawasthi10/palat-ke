@@ -6,7 +6,7 @@ import { AskMemory } from '../ask/AskMemory'
 import { browserAudio } from './audio'
 import { CallQuestion, Goodbye } from './Goodbye'
 import { GuessScreen, RevealScreen } from './BlindSpot'
-import { needsGuess, revealGuess, type Guess } from './blindSpotLines'
+import { blindSpotComparison, needsGuess, type Guess } from './blindSpotLines'
 import { clock, Duet } from './Duet'
 import { Playback } from './playback'
 import type { Question } from './question'
@@ -117,8 +117,8 @@ function Listening({ result, buffers, names, paused, setting, entry, goodbye, qu
   const [guess, setGuess] = useState<Guess | null>(null)
   const [asking, setAsking] = useState(false)
   const [revealSeen, setRevealSeen] = useState(false)
-  const [memoryOpen, setMemoryOpen] = useState(false)
-  const memoryButton = useRef<HTMLButtonElement>(null)
+  const [openView, setOpenView] = useState<'memory' | 'comparison' | null>(null)
+  const returnFocus = useRef<HTMLButtonElement | null>(null)
   const pendingRevokes = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map())
   const [, refresh] = useReducer(n => n + 1, 0)
   const player = useMemo(() => new Playback(result, browserAudio(buffers), refresh, prompt), [result, buffers, prompt])
@@ -177,6 +177,17 @@ function Listening({ result, buffers, names, paused, setting, entry, goodbye, qu
     player.follow('parent')
   }
 
+  function open(view: 'memory' | 'comparison', button: HTMLButtonElement) {
+    player.pause()
+    returnFocus.current = button
+    setOpenView(view)
+  }
+
+  function backToQuestion() {
+    setOpenView(null)
+    requestAnimationFrame(() => returnFocus.current?.focus())
+  }
+
   if (player.stop === null) return <p role="status">Review your goodbye point before listening.</p>
   if (asking) {
     return (
@@ -194,41 +205,32 @@ function Listening({ result, buffers, names, paused, setting, entry, goodbye, qu
   }
   if (atGoodbye) return <Goodbye player={player} otherSide={names.parent} label={goodbye} onChoose={choose} />
   if (question) {
-    const prediction = revealGuess(guess, side, scope, revealSeen)
-    if (prediction) {
-      return (
-        <RevealScreen result={result} buffers={buffers} guess={prediction} otherSide={names.parent}
-          heardBoth={scope === 'both_endings'} paused={Boolean(paused)}
-          onContinue={() => setRevealSeen(true)} />
-      )
-    }
+    const comparison = blindSpotComparison(guess, side, scope, revealSeen)
     const canAsk = !!scope && !!(savedQuestions || search)
     return (
       <>
-        {memoryOpen && canAsk && (
-          <AskMemory saved={savedQuestions} search={search} scope={scope} source={result} buffers={buffers} names={names}
-            paused={Boolean(paused)} onBack={() => {
-              setMemoryOpen(false)
-              requestAnimationFrame(() => memoryButton.current?.focus())
-            }} />
+        {comparison && (comparison.automatic || openView === 'comparison') && (
+          <RevealScreen result={result} buffers={buffers} guess={comparison.guess} otherSide={names.parent}
+            heardBoth={comparison.heardBoth} paused={Boolean(paused)} revisiting={!comparison.automatic}
+            onContinue={comparison.automatic ? () => setRevealSeen(true) : backToQuestion} />
         )}
-        <CallQuestion
-          hidden={memoryOpen && canAsk}
-          memoryAction={canAsk ? (
-            <button className="quiet ask-entry" ref={memoryButton} onClick={() => {
-              player.pause()
-              setMemoryOpen(true)
-            }}>Ask the memory <span aria-hidden="true">↗</span></button>
-          ) : (exampleQuestions || search) && !scope ? (
-            <p className="memory-hint">Listen to Turn back from start to finish to unlock Ask the memory.</p>
-          ) : null}
+        {openView === 'memory' && canAsk && (
+          <AskMemory saved={savedQuestions} search={search} scope={scope} source={result} buffers={buffers} names={names}
+            paused={Boolean(paused)} onBack={backToQuestion} />
+        )}
+        {!comparison?.automatic && <CallQuestion
+          hidden={openView !== null}
+          onCompare={comparison ? button => open('comparison', button) : undefined}
+          onAsk={canAsk ? button => open('memory', button) : undefined}
+          showHint={!!(exampleQuestions || search) && !scope}
+          heardBoth={scope === 'both_endings'}
           player={player}
           question={question}
           side={side}
           playing={playing}
           error={error}
           onChoose={choose}
-        />
+        />}
       </>
     )
   }
