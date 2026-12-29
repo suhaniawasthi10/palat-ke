@@ -68,6 +68,14 @@ type Suggestion = { id: string, question: string, result: AskResult }
 export type ExampleQuestions = (current: PairResult, scope: AskScope | null) =>
   { label: string, pages: Suggestion[][] } | null
 
+// Only reuse a complete, already released suggestion. Paraphrases and private
+// questions have no match here and must go through live retrieval.
+export function reviewedQuestion(saved: ReturnType<ExampleQuestions> | undefined, draft: string) {
+  const normalize = (text: string) => text.trim().toLowerCase().replace(/\s+/g, ' ').replace(/\s*\?$/, '')
+  const question = normalize(draft)
+  return saved?.pages.flat().find(item => normalize(item.question) === question)
+}
+
 // Bind only to the public release loaded by loadRelease. The caller selects
 // from a page of suggestions. There is no free-text fallback or model request.
 export function prepareBusQuestions(source: PairResult): ExampleQuestions {

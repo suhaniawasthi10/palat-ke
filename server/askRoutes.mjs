@@ -120,5 +120,7 @@ export function registerAskRoutes(app, {
     if (record.state !== 'ready') return fail(reply, 'NOT_READY');
     return search(req, reply, record);
   });
+  // No question, session lookup or provider call for this availability check.
+  app.get('/api/example/ask', options, async () => ({available: Boolean(example && enabled())}));
   app.post('/api/example/ask', options, (req, reply) => search(req, reply, null));
 }

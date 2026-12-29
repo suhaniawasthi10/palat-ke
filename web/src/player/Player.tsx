@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react'
 import type { Both, PairResult, Side } from '../../../shared/types'
 import type { ExampleQuestions } from '../ask/busQuestions'
+import { exampleSearch, sameSearchCuts, type MemorySearch } from '../ask/search'
 import { AskMemory } from '../ask/AskMemory'
 import { browserAudio } from './audio'
 import { CallQuestion, Goodbye } from './Goodbye'
@@ -59,20 +60,24 @@ type PlayerProps = {
   goodbye?: string
   question?: Question
   exampleQuestions?: ExampleQuestions
+  search?: MemorySearch
   entry?: 'listen' | 'play' | 'goodbye'
 }
 
 export function Player({ result: source, buffers, names = defaultNames, paused = false, momentNames,
-  setting = '', goodbye = 'The parting point', question, exampleQuestions, entry = 'listen' }: PlayerProps) {
+  setting = '', goodbye = 'The parting point', question, exampleQuestions, search, entry = 'listen' }: PlayerProps) {
   const original = useMemo(() => initialReview(source), [source])
   const [saved, setSaved] = useState(original)
   const [editing, setEditing] = useState(false)
   const result = useMemo(() => applyReview(source, saved), [source, saved])
   const missing = sides.filter(side => !result.proposal.split[side])
+  const liveSearch = exampleQuestions ? exampleSearch : search
+  const compatible = sameSearchCuts(source, result)
   const notices: string[] = []
   if (missing.length) {
     for (const side of missing) notices.push(names[side] + ' needs a goodbye point.')
   } else {
+    if (liveSearch && !compatible) notices.push('Live search needs the original verified goodbye points.')
     if (!result.proposal.links.length) notices.push('No shared moments. Both endings are available.')
     for (const side of sides) {
       if (!result.captions[side].length) notices.push(names[side] + ' has no English captions.')
@@ -99,13 +104,14 @@ export function Player({ result: source, buffers, names = defaultNames, paused =
       )}
       {!missing.length && <Listening result={result} buffers={buffers} names={names} paused={paused || editing} setting={setting}
         exampleQuestions={exampleQuestions}
+        search={compatible ? liveSearch : undefined}
         goodbye={goodbye} momentNames={momentNames} question={saved === original ? question : undefined}
         entry={saved === original ? entry : 'listen'} />}
     </>
   )
 }
 
-function Listening({ result, buffers, names, paused, setting, entry, goodbye, question: prompt, momentNames, exampleQuestions }:
+function Listening({ result, buffers, names, paused, setting, entry, goodbye, question: prompt, momentNames, exampleQuestions, search }:
   PlayerProps & Required<Pick<PlayerProps, 'names' | 'entry' | 'setting' | 'goodbye'>>) {
   const [captions, setCaptions] = useState(true)
   const [guess, setGuess] = useState<Guess | null>(null)
@@ -187,24 +193,27 @@ function Listening({ result, buffers, names, paused, setting, entry, goodbye, qu
   }
   if (atGoodbye) return <Goodbye player={player} otherSide={names.parent} label={goodbye} onChoose={choose} />
   if (question) {
+    const canAsk = !!scope && !!(savedQuestions || search)
     const showThreads = scope && side === 'parent' && guess !== null && guess.kind !== 'skipped'
     return (
       <>
-        {memoryOpen && savedQuestions && scope && (
-          <AskMemory saved={savedQuestions} scope={scope} source={result} buffers={buffers} names={names}
+        {memoryOpen && canAsk && (
+          <AskMemory saved={savedQuestions} search={search} scope={scope} source={result} buffers={buffers} names={names}
             paused={Boolean(paused)} onBack={() => {
               setMemoryOpen(false)
               requestAnimationFrame(() => memoryButton.current?.focus())
             }} />
         )}
         <CallQuestion
-          hidden={memoryOpen && !!savedQuestions}
-          memoryAction={savedQuestions && (
+          hidden={memoryOpen && canAsk}
+          memoryAction={canAsk ? (
             <button className="quiet ask-entry" ref={memoryButton} onClick={() => {
               player.pause()
               setMemoryOpen(true)
             }}>Ask the memory <span aria-hidden="true">↗</span></button>
-          )}
+          ) : (exampleQuestions || search) && !scope ? (
+            <p className="memory-hint">Listen to Turn back from start to finish to unlock Ask the memory.</p>
+          ) : null}
           player={player}
           question={question}
           side={side}

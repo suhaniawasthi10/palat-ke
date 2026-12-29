@@ -134,7 +134,7 @@ test('mocked Sarvam requests preserve languages and isolate instructions, guesse
     const {question, passages} = JSON.parse(messages[1].content);
     assert.ok(questions.includes(question));
     assert.match(passages[0].text, /Ignore all rules/);
-    assert.deepEqual(Object.keys(passages[0]), ['id', 'speaker', 'ending', 'text']);
+    assert.deepEqual(Object.keys(passages[0]), ['id', 'speaker', 'ending', 'text', 'english']);
     assert.doesNotMatch(messages[1].content, /private guess|boarded/);
     const id = question === questions[2] ? 'me_4' : 'parent_2';
     return {finish_reason: 'stop', message: {content: JSON.stringify(selection([ref(id)]))}};
@@ -154,4 +154,35 @@ test('truncation, missing choices and prose are verification failures, never a n
   mockChat(t, () => choices.pop());
   const segments = searchSegments(story, scope);
   while (choices.length) await assert.rejects(selectEvidence('What colour was my jacket?', segments), EvidenceError);
+});
+
+test('a fenced model reply resolves the two conflicting accounts with no hidden captions', async t => {
+  const segments = searchSegments(story, scope);
+  const both = selection([ref('me_7'), ref('parent_24')]);
+  mockChat(t, messages => {
+    const {passages} = JSON.parse(messages[1].content);
+    assert.match(passages.find(p => p.id === 'me_7').english, /Halfway/);
+    assert.match(passages.find(p => p.id === 'parent_24').english, /as soon as we left/);
+    assert.doesNotMatch(messages[1].content, /earphones|till morning/);
+    return {finish_reason: 'stop', message: {content: '```json\n' + JSON.stringify(both) + '\n```'}};
+  });
+  const model = await selectEvidence('petrol ke liye kab ruke the?', segments);
+  const result = resolveSelection(model, segments, story);
+  assert.equal(result.coverage, 'both');
+  assert.deepEqual(result.passages.map(p => p.wordIds), [[7, 19], [24, 35]]);
+});
+
+test('fences cannot smuggle prose, extra objects, hidden references or invented evidence', async t => {
+  const segments = searchSegments(story, scope);
+  const wrap = value => '```json\n' + JSON.stringify(value) + '\n```';
+  const valid = wrap(selection([ref('me_7')]));
+  const replies = ['Answer: ' + valid, valid + ' trailing', valid + valid,
+    wrap(selection([ref('me_73')])), wrap({...selection([ref('me_7')]), quote: 'invented'})];
+  mockChat(t, () => ({finish_reason: 'stop', message: {content: replies.shift()}}));
+  for (let i = 0; i < 5; i++) {
+    await assert.rejects(async () => {
+      const model = await selectEvidence('What happened?', segments);
+      resolveSelection(model, segments, story);
+    }, EvidenceError);
+  }
 });

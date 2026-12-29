@@ -77,10 +77,34 @@ describe('private processing', () => {
     expect(latest()).toMatchObject({
       kind: 'ready', fixture: true, buffers: { me: { source: 'first' }, parent: { source: 'second' } },
     })
+    const ready = latest()
+    if (ready?.kind === 'ready') expect(ready.search).toBeUndefined()
     await tick()
     expect(request).toHaveBeenCalledTimes(6)
     await job.cancel()
     expect(request).toHaveBeenLastCalledWith('/api/pairs/job-1', expect.objectContaining({ method: 'DELETE' }))
+  })
+
+  it('uses the ready job for search and loses access on cancellation', async () => {
+    const { job, latest } = setup()
+    const id = 'private-0123456789'
+    const result = structuredClone(fixture.result)
+    result.takes.me.words[0]!.text = 'Chimes'
+    request.mockResolvedValueOnce(Response.json({ id }, { status: 202 }))
+      .mockResolvedValueOnce(Response.json({ state: 'ready', result }))
+      .mockResolvedValueOnce(Response.json({ status: 'unanswered' }))
+      .mockResolvedValueOnce(deleted())
+    await job.start()
+    await tick()
+    await vi.dynamicImportSettled()
+    const state = latest()
+    if (state?.kind !== 'ready' || !state.search) throw new Error('Expected a searchable job')
+    const input = { question: 'What rang?', scope: 'parent_ending' } as const
+    await state.search(input, new AbortController().signal)
+    expect(request.mock.lastCall?.[0]).toBe('/api/pairs/' + id + '/ask')
+    await job.cancel()
+    await expect(state.search(input, new AbortController().signal)).rejects.toThrow(/expired/)
+    expect(request).toHaveBeenCalledTimes(4)
   })
 
   it('preserves warnings and distinguishes results that differ from the test fixture', async () => {

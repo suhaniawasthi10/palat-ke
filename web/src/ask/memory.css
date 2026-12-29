@@ -1,6 +1,7 @@
 .reflection[hidden] { display: none; }
 .ask-entry { color: #ffe7ba; }
 .ask-entry span { margin: 0 0 0 3px; }
+.memory-hint { flex-basis: 100%; font-size: 14px; line-height: 1.5; color: #e9d6b4; text-wrap: balance; }
 
 main:has(.memory) {
   background: radial-gradient(ellipse at 15% 75%, #4b261b55, transparent 55%),
@@ -53,10 +54,28 @@ main:has(.memory) {
 }
 .memory-suggestions button span:last-child { color: #ffe7ba; font: 20px system-ui; }
 .memory-suggestions button:hover { color: #ffe7ba; }
-.more-questions { margin-top: 14px; }
+.memory-options {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0 20px;
+  margin-top: 14px;
+}
+.memory-options .live-option { color: #ffe7ba; }
+.memory-options + [role="status"], #search-note, .memory-origin {
+  margin: 12px auto 0;
+  color: #d1c9c0;
+  font-size: 13px;
+  line-height: 1.5;
+  text-wrap: balance;
+}
+.memory-origin { margin: -4px auto 16px; }
 .more-questions span { margin-left: 5px; }
 .memory-back { color: #d1c9c0; }
-.memory-start form { margin: 0 auto 32px; }
+.memory-start form { margin: 0 auto 20px; }
+.memory-start:has(form) h2 { font-size: clamp(39px, min(6vw, 9svh), 76px); }
+.memory-start:has(form) .memory-knot { margin-block: 12px 18px; }
 .memory-start form div {
   display: flex;
   padding-block: 9px;
@@ -70,8 +89,12 @@ main:has(.memory) {
   width: 0;
   border: 0;
   font: 24px var(--serif);
+  padding: 4px 8px;
+  margin-right: 10px;
 }
-.memory-start form button {
+.memory-start input::placeholder { color: #c6bcb1; }
+.memory-start input:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.memory-start form button[type="submit"] {
   border: none;
   background: #ffe7ba;
   color: #090c0f;
@@ -162,6 +185,8 @@ main:has(.memory) {
 .ask-again { margin-top: 12px; color: #ffe7ba; }
 
 @media (max-width: 760px) {
+  .memory-start input { font-size: 20px; }
+  .memory-options { column-gap: 6px; }
   .after.memory { gap: 12px; padding-block: 22px 10px; }
   .memory-label, .excerpt-meta strong { font-size: 10px; letter-spacing: .12em; }
   .memory h2 { font-size: clamp(40px, 10.7vw, 64px); }

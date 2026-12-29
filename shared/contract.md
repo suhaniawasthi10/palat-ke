@@ -17,6 +17,7 @@ Both laptops use the same [types](types.ts) and [invented fixture](fixture.json)
 
 - `POST /api/pairs/:id/ask` uses the existing session cookie and the owned, ready job. Expiry and deletion end access.
 - `POST /api/example/ask` uses only the server's approved public example. The offline example uses reviewed references locally.
+- Selecting **Ask your own question** checks `GET /api/example/ask` for `{ available: boolean }` without sending a cookie or starting a search. Saved questions work independently of this check.
 - The JSON body contains only `question` (trimmed, 1–300 characters) and `scope`. No audio, predictions, transcript, paths or speaker names travel in this request.
 
 ### When search is available
@@ -31,7 +32,7 @@ Ask the player for `memoryScope(guess !== null)` on the closing screen. A text g
 
 A continuous listen from the start of an ending to its natural finish counts. Pause and resume are fine. Seeking past audio, leaving early, and replaying a question excerpt cannot release an ending. Replaying an ending from its start can. A new player starts locked.
 
-Scope controls spoilers in the listening experience. The browser already receives both recordings' full results. A scope sent by the browser proves neither ownership nor listening history. The server must independently check ownership and restrict the model input and output to eligible source segments. The browser checks each result against its current reviewed cuts. Suppress stale results when the story or scope changes. Key any cache by source, session, scope and question.
+Scope controls spoilers in the listening experience. The browser already receives both recordings' full results. A scope sent by the browser proves neither ownership nor listening history. The server must independently check ownership and restrict the model input and output to eligible source segments. Live search requires the original verified goodbye points on both sides. The browser checks each result against its current reviewed cuts. Suppress stale results when the story or scope changes. Key any cache by source, session, scope and question.
 
 ### Evidence and outcomes
 

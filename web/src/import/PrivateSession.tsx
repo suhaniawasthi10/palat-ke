@@ -184,7 +184,8 @@ export function PrivateSession({ onExit, onCleanupFailure }: { onExit: () => voi
             <label className="consent">
               <input type="checkbox" checked={take.approved}
                 onChange={event => dispatch({ type: 'consent', approved: event.target.checked })} />
-              I agree to share this take privately with the other speaker and have Sarvam process it for transcription, matching and English subtitles.
+              I agree to share this take privately with the other speaker and have Sarvam process it for transcription,
+              matching, English subtitles and optional searches of the transcript.
             </label>
             <p className="consent-note">The question for your next call will come from your words. Public use requires separate permission.</p>
           </>

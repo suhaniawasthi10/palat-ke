@@ -1,5 +1,6 @@
 import type { Both, Job, PairResult } from '../../../shared/types'
 import { parseJob } from '../job'
+import { privateSearch, type MemorySearch } from '../ask/search'
 import { decodeRecording, playbackError } from './recording'
 import { bothApproved, type Take } from './session'
 
@@ -8,7 +9,7 @@ export type PairState =
   | { kind: 'idle' }
   | { kind: 'pending', stage: Stage }
   | { kind: 'error', message: string, retry: 'check' | 'submit' | null }
-  | { kind: 'ready', result: PairResult, buffers: Both<AudioBuffer>, fixture: boolean }
+  | { kind: 'ready', result: PairResult, buffers: Both<AudioBuffer>, fixture: boolean, search?: MemorySearch }
 
 const endpoint = '/api/pairs'
 const options = { credentials: 'same-origin', cache: 'no-store', redirect: 'error' } as const
@@ -138,7 +139,8 @@ export class PairJob {
     try {
       const [me, parent] = await Promise.all([decode(this.takes.me.file), decode(this.takes.parent.file)])
       if (!this.lifetime.signal.aborted) {
-        this.publish({ kind: 'ready', result, buffers: { me, parent }, fixture })
+        const search = !fixture && this.path ? privateSearch(this.path, this.lifetime.signal) : undefined
+        this.publish({ kind: 'ready', result, buffers: { me, parent }, fixture, search })
       }
     } catch {
       this.error(playbackError, 'check')

@@ -57,6 +57,18 @@ function failure(res, status, code) {
   assert.equal(res.json().passages, undefined);
 }
 
+test('example availability is uncached and never starts a search', async t => {
+  let configured = true;
+  const model = t.mock.fn();
+  const app = setup(t, {askModel: model, hasApiKey: () => configured});
+  const available = await app.inject({method: 'GET', url: example});
+  assert.equal(available.headers['cache-control'], 'no-store');
+  assert.deepEqual(available.json(), {available: true});
+  configured = false;
+  assert.deepEqual((await app.inject({method: 'GET', url: example})).json(), {available: false});
+  assert.equal(model.mock.callCount(), 0);
+});
+
 test('only the owner can search, cached answers are isolated by source and listening scope', async t => {
   const model = t.mock.fn(async (_question, segments) => {
     const full = segments.some(s => s.id === 'me_4');

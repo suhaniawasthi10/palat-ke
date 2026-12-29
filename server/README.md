@@ -64,6 +64,7 @@ If alignment fails after transcription succeeds, the job does **not** fail or re
 Send a JSON body such as `{"question":"What did they eat?","scope":"parent_ending"}`. Questions are trimmed and limited to 300 characters. See the [listening scopes and response contract](../shared/contract.md#ask-the-memory).
 
 - `POST /api/pairs/:id/ask` requires the owning session and a ready job. The server retains up to eight successful results per job in memory, keyed by scope and question. Expiry or deletion clears them and cancels pending searches.
+- `GET /api/example/ask` checks local configuration for the public example. It returns `{"available":true}` or `{"available":false}` without contacting Sarvam or validating the key.
 - `POST /api/example/ask` uses only the approved `web/public/example/story.json`. Deploy that file alongside the server for live example searches. Public questions are never cached.
 
 Sarvam 105B receives the question and eligible transcript passages. It selects references. The server resolves words, file-local times and captions from the original processed result. Search requires usable splits on the server. Local playback edits do not change those splits. Audio and Blind Spot guesses stay out of search requests.

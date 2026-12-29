@@ -68,7 +68,7 @@ export function ProcessPair({ takes, names, paused, onBack, onCleanupFailure }: 
             <ul>{warnings.map(message => <li key={message}>{message}</li>)}</ul>
           </details>
         )}
-        <Player result={state.result} buffers={state.buffers} names={names} paused={paused} />
+        <Player result={state.result} buffers={state.buffers} names={names} paused={paused} search={state.search} />
       </div>
     )
   }

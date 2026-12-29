@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { loadRelease, parseRelease } from '../example'
 import { Playback } from '../player/playback'
 import { applyReview, choices, initialReview } from '../player/review'
-import { prepareBusQuestions } from './busQuestions'
+import { prepareBusQuestions, reviewedQuestion } from './busQuestions'
 
 const directory = new URL('../../public/example/', import.meta.url)
 const manifest = JSON.parse(readFileSync(new URL('story.json', directory), 'utf8'))
@@ -30,6 +30,18 @@ function pcm(bytes: ArrayBuffer) {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('preprocessed questions for the 11:30 bus', () => {
+  it('matches only whole reviewed questions within the active listening scope', () => {
+    const first = questions(source, 'parent_ending')
+    const why = reviewedQuestion(first, 'why did papa keep waving')
+    expect(why?.result).toMatchObject({ status: 'unanswered', coverage: 'none',
+      passages: [{ speaker: 'parent', role: 'context', wordIds: [61, 88] }] })
+    const petrol = reviewedQuestion(first, ' petrol ke liye kab ruke the? ')
+    expect(petrol?.result).toMatchObject({ status: 'answered', coverage: 'both',
+      passages: [{ wordIds: [7, 19] }, { wordIds: [24, 35] }] })
+    expect(reviewedQuestion(first, 'Did she look outside after boarding?')).toBeUndefined()
+    expect(reviewedQuestion(first, 'Why did Papa keep waving and where?')).toBeUndefined()
+    expect(reviewedQuestion(undefined, 'why did papa keep waving')).toBeUndefined()
+  })
   it('loads the approved story with only three static requests and no processing service', async () => {
     const fetchAsset = vi.fn(async (path: string) => {
       const name = path.split('/').at(-1)!

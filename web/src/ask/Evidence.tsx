@@ -28,6 +28,7 @@ export function Evidence({ passages, buffers, names, paused }: {
   const [, refresh] = useReducer(n => n + 1, 0)
   const player = useMemo(() => new Excerpts(passages, browserAudio(buffers), refresh), [passages, buffers])
   const { playing, index, time, failed, sequence } = player.view()
+  const pair = passages.length === 2 && passages[0]!.speaker !== passages[1]!.speaker
 
   useLayoutEffect(() => () => player.dispose(), [player])
   useEffect(() => { if (paused) player.pause() }, [player, paused])
@@ -43,10 +44,10 @@ export function Evidence({ passages, buffers, names, paused }: {
 
   return (
     <div className="evidence">
-      {passages.length > 1 && (
+      {pair && (
         <svg className="excerpt-join" aria-hidden="true" viewBox="0 0 360 38" fill="none">
-          <path stroke="var(--orange)" d="M180 4C180 33 2 2 2 38" />
-          <path stroke="var(--blue)" d="M180 4C180 33 358 2 358 38" />
+          <path className={passages[0]!.speaker} stroke="var(--accent)" d="M180 4C180 33 2 2 2 38" />
+          <path className={passages[1]!.speaker} stroke="var(--accent)" d="M180 4C180 33 358 2 358 38" />
           <circle cx="180" cy="4" r="4" fill="var(--paper)" />
         </svg>
       )}
@@ -87,7 +88,7 @@ export function Evidence({ passages, buffers, names, paused }: {
           if (sequence) player.toggle(index)
           else player.listenAll()
         }}>
-          {sequence ? playing ? 'Pause' : 'Resume' : passages.length === 2 ? 'Listen to both' : 'Listen to all'}
+          {sequence ? playing ? 'Pause' : 'Resume' : pair ? 'Listen to both' : 'Play all clips'}
         </button>}
         {index !== -1 && <button className="quiet" onClick={() => player.stop()}>Stop</button>}
       </div>
